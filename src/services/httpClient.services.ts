@@ -25,7 +25,17 @@ const armarUrl = (controller: string, event: string) => {
  * del trabajo, la primera respuesta 401 de la API lleva al login.
  */
 export const revisarSesion = (r: Response): Response => {
-    if (r.status === 401) { window.location.href = PUBLIC_URL_LOGIN_OUT_USER }
+    // Solo la sesion vencida: el middleware `auth` responde 401 en TEXTO. Un 401
+    // en JSON es "al token le falta empresa/sede" (asistencia-rrhh) y sacar al
+    // usuario lo dejaria rebotando con el POS, que le daria el mismo token.
+    const esSesionVencida = r.status === 401 &&
+        !(r.headers?.get('content-type') || '').includes('application/json')
+    // Fuera del panel (entrada SSO en /login) el token viejo todavia no se
+    // reemplazo: SedeEnBarra corre antes y su 401 no debe abortar el ingreso.
+    if (esSesionVencida && location.pathname.startsWith('/panel')) {
+        localStorage.removeItem('token')
+        window.location.href = PUBLIC_URL_LOGIN_OUT_USER
+    }
     return r
 }
 

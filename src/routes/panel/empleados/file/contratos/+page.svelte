@@ -435,7 +435,7 @@
                 </div>
             </div>
         </div>        
-        <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
+        <Button icon={Save} color="primary" loader={_loaderStatus} disabled={isPreloadShow} on:click={() => handleSubmit}>Guardar</Button>      
 
       </form>
     </div>

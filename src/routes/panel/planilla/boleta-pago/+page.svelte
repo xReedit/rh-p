@@ -564,12 +564,12 @@
         </div>
         <div>
             {#if planillaCerrada}                
-                <button class="btn btn-warning mr-1" on:click={checkAbrirPeriodo}>
+                <button class="btn btn-warning mr-1" disabled={isPreloadShow} on:click={checkAbrirPeriodo}>
                     <LockOpen size={16} />
                     Abrir Planilla
                 </button>            
             {:else}
-              <button class="btn btn-primary mr-1" on:click={checkCerrarPeriodo}>
+              <button class="btn btn-primary mr-1" disabled={isPreloadShow} on:click={checkCerrarPeriodo}>
                 <Lock size={16} />
                 Cerrar Planilla
             </button>            

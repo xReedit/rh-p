@@ -159,8 +159,8 @@
             </div>
         {/if}
 
-        <button class="rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
-                on:click={calcular}>Calcular</button>
+        <button class="rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                disabled={isPreloadShow} on:click={calcular}>Calcular</button>
 
         {#if calculo}
             <span class="flex-1"></span>

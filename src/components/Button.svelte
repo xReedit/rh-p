@@ -3,7 +3,8 @@
     // Componente de lucide-svelte (p. ej. icon={Save}); antes era una clase de FontAwesome
     export let icon: any = null
     export let color : String = ''    
-    export let loader = 0      
+    export let loader = 0
+    export let disabled = false   // p. ej. mientras la pagina todavia carga sus datos      
 
     const colorButton = {
         'default': 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500 text-white',
@@ -17,7 +18,7 @@
 </script>
 
 <button
-    disabled={loader > 0}
+    disabled={loader > 0 || disabled}
     style="margin: 2px;"
     class="{color} items-center rounded-md border border-transparent px-4 py-2 text-sm font-medium shadow-sm focus:outline-none focus:ring-1 focus:ring-offset-1"    
     on:click    	    
