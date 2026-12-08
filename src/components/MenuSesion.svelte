@@ -62,7 +62,7 @@
     <button class="ses-trigger" class:abierto on:click={() => (abierto = !abierto)}
             aria-expanded={abierto} aria-haspopup="menu" title="Tu sesion">
         <span class="ses-chip">{inicial(usuario)}</span>
-        <ChevronDown size={16} class="ses-flecha" />
+        <ChevronDown size={12} class="ses-flecha" />
     </button>
 
     {#if abierto}
@@ -115,8 +115,9 @@
         font-weight: 700;
     }
 
-    .ses-flecha { font-size: 0.625rem; opacity: .6; transition: transform .15s; }
-    .ses-trigger.abierto .ses-flecha { transform: rotate(180deg); }
+    /* el svg es de lucide (otro componente): sin :global el estilo no le llega */
+    .ses-trigger :global(.ses-flecha) { font-size: 0.625rem; opacity: .6; transition: transform .15s; }
+    .ses-trigger.abierto :global(.ses-flecha) { transform: rotate(180deg); }
 
     /* Anclado a la DERECHA: es el ultimo elemento de la barra y si se abriera
        hacia la izquierda se saldria de la pantalla en celular. */

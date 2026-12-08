@@ -138,7 +138,7 @@
                                     &middot; {s.personal} persona{s.personal === 1 ? '' : 's'}
                                 </span>
                             </span>
-                            <ChevronRight size={16} class="local-flecha" />
+                            <ChevronRight size={12} class="local-flecha" />
                         </button>
                     {/each}
                 </div>
@@ -246,6 +246,7 @@
         color: #868e96;
     }
 
-    .local-flecha { flex: 0 0 auto; font-size: 0.75rem; color: #ced4da; }
-    .local:hover .local-flecha { color: #0284c7; }
+    /* svg de lucide: :global para que el estilo le llegue */
+    .local :global(.local-flecha) { flex: 0 0 auto; font-size: 0.75rem; color: #ced4da; }
+    .local:hover :global(.local-flecha) { color: #0284c7; }
 </style>

@@ -75,7 +75,7 @@
                     aria-expanded={abierto} aria-haspopup="listbox">
                 <span class="sede-chip">{inicial(actual?.nombre)}</span>
                 <span class="sede-nombre">{actual?.nombre || 'Elegir local'}</span>
-                <ChevronDown size={16} class="sede-flecha" />
+                <ChevronDown size={12} class="sede-flecha" />
             </button>
         {:else}
             <!-- Un solo local: se muestra, pero no invita a tocar algo que no
@@ -107,7 +107,7 @@
                                 </span>
                             </span>
                             {#if activo}
-                                <CircleCheck size={16} class="sede-check" />
+                                <CircleCheck size={14} class="sede-check" />
                             {/if}
                         </button>
                     {/each}
@@ -164,13 +164,14 @@
         font-weight: 600;
     }
 
-    .sede-flecha {
+    /* svg de lucide: :global para que el estilo le llegue */
+    .sede-trigger :global(.sede-flecha) {
         flex: 0 0 auto;
         font-size: 0.625rem;
         opacity: .6;
         transition: transform .15s;
     }
-    .sede-trigger.abierto .sede-flecha { transform: rotate(180deg); }
+    .sede-trigger.abierto :global(.sede-flecha) { transform: rotate(180deg); }
 
     .sede-menu {
         position: absolute;
@@ -242,7 +243,7 @@
         color: #868e96;
     }
 
-    .sede-check { flex: 0 0 auto; color: #0284c7; font-size: 0.875rem; }
+    .sede-item :global(.sede-check) { flex: 0 0 auto; color: #0284c7; font-size: 0.875rem; }
 
     @media (max-width: 640px) {
         /* En celular el nombre se esconde: quedan el cuadrito y la flecha, que
