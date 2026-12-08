@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft } from 'lucide-svelte';
 	import { page } from "$app/stores";
 	import { debug, onMount } from "svelte/internal";    
     import { goto } from '$app/navigation';
@@ -71,7 +72,7 @@
         </ul>
 
         <div>
-            <a class="btn btn-secondary" href="../list"><i class="fa fa-arrow-left mr-1"></i> Atras</a>
+            <a class="btn btn-secondary" href="../list"><ArrowLeft size={16} class="mr-1" /> Atras</a>
         </div>
     </div>
 

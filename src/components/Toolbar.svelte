@@ -39,7 +39,7 @@
         <div class="md:block">
           <div class="ml-4 flex items-center md:ml-6">   
             
-            <!-- <Button icon="fa fa-house" color="secondary" on:click={edit}>
+            <!-- <Button icon={House} color="secondary" on:click={edit}>
                 Ir al panel
             </Button> -->
 

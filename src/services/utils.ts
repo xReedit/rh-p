@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as ExcelJS from 'exceljs';
 
 export const inputConMayusculas = (field: any) => { 
     field.target.value = field.target.value.toUpperCase()
@@ -93,13 +92,16 @@ export function imprimirHTML(html: string): void {
     }
 }
 
-export function exportTableToExcel(tableId: string, filename: string) {
+// exceljs pesa ~1,2 MB: se baja recien al exportar, no con cada pantalla que use utils
+export async function exportTableToExcel(tableId: string, filename: string) {
     const table = document.getElementById(tableId);
     if (!table) {
         console.error(`Table with ID "${tableId}" not found.`);
         return;
     }
 
+    const mod: any = await import('exceljs');
+    const ExcelJS = mod.Workbook ? mod : mod.default;
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Sheet 1');
 

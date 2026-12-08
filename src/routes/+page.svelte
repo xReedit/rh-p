@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ChevronRight } from 'lucide-svelte';
     // La entrada a Recursos Humanos.
     //
     // Antes esta ruta no existia: ir a la raiz daba 404. Y el propio SSO,
@@ -137,7 +138,7 @@
                                     &middot; {s.personal} persona{s.personal === 1 ? '' : 's'}
                                 </span>
                             </span>
-                            <i class="fa-solid fa-angle-right local-flecha"></i>
+                            <ChevronRight size={16} class="local-flecha" />
                         </button>
                     {/each}
                 </div>

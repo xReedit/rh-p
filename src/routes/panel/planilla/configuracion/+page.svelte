@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft } from 'lucide-svelte';
     // Como lleva la planilla esta empresa.
     //
     // Dos decisiones que se contestan una vez: cada cuanto se paga y que tan
@@ -104,7 +105,7 @@
             <p class="text-xs text-neutral-600">Cada cuanto se paga y que conceptos entran a la boleta.</p>
         </div>
         <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={() => goto('/panel/planilla/list')}>
-            <i class="fa-solid fa-arrow-left"></i> Volver
+            <ArrowLeft size={16} /> Volver
         </button>
     </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Banknote, Clock, Guitar, House, Scissors, ShieldUser, Table, Users } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import { isLogin } from '$root/services/login.services'    
     import { fade } from 'svelte/transition'
@@ -28,7 +29,7 @@
         <a href="../panel/empleados/list" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-sky-300 p-1 rounded text-center mr-1">
-                    <i class="fa-solid fa-user-group"></i>
+                    <Users size={18} />
                 </div>
                 <p class="title font-medium text-lg">Empleados</p>
             </div>
@@ -39,7 +40,7 @@
         <a href="../panel/usuarios" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-emerald-300 p-1 rounded text-center mr-1">
-                    <i class="fa-solid fa-user-shield"></i>
+                    <ShieldUser size={18} />
                 </div>
                 <p class="title font-medium text-lg">Usuarios y accesos</p>
             </div>
@@ -49,7 +50,7 @@
         <a href="../panel/roles" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-yellow-300 p-1 rounded text-center mr-1">
-                    <i class="fa-solid fa-guitar"></i>
+                    <Guitar size={18} />
                 </div>
                 <p class="title font-medium text-lg">Cargos o Roles</p>
             </div>
@@ -60,7 +61,7 @@
             
             <div class="flex items-center">
                 <div class="bg-lime-300 p-1 rounded text-center mr-1">
-                    <i class="fa-solid fa-table"></i>
+                    <Table size={18} />
                 </div>
                 <p class="title font-medium">Gestión de Planilla</p>
             </div>
@@ -71,7 +72,7 @@
 
             <div class="flex items-center">
                 <div class="bg-emerald-300 p-1 rounded text-center mr-1">
-                    <i class="fa-solid fa-sack-dollar"></i>
+                    <Banknote size={18} />
                 </div>
                 <p class="title font-medium">Costo de personal</p>
             </div>
@@ -81,7 +82,7 @@
         <a href="../panel/variables/ingresos" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-orange-500 p-1 rounded text-center mr-1">
-                        <i class="fa-solid fa-scissors"></i>
+                        <Scissors size={18} />
                 </div>
                 <p class="title font-medium">Variables de Cálculo</p>
             </div>
@@ -91,7 +92,7 @@
         <a href="../panel/area" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-sky-500 p-1 rounded text-center mr-1">
-                        <i class="fa-solid fa-table"></i>
+                        <Table size={18} />
                 </div>
                 <p class="title font-medium">Area</p>
             </div>
@@ -101,7 +102,7 @@
         <a href="../panel/sucursal" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-violet-500 p-1 rounded text-center mr-1">
-                        <i class="fa-solid fa-home"></i>
+                        <House size={18} />
                 </div>
                 <p class="title font-medium">Centro de trabajo</p>
             </div>
@@ -113,7 +114,7 @@
         <a href="../panel/asistencia" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center">
                 <div class="bg-rose-400 p-1 rounded text-center mr-1">
-                        <i class="fa-solid fa-clock"></i>
+                        <Clock size={18} />
                 </div>
                 <p class="title font-medium">Control de Asistencia</p>
             </div>

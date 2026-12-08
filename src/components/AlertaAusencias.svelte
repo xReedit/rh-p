@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Smartphone, TriangleAlert } from 'lucide-svelte';
     // El aviso de que hay gente sin marcar.
     //
     // Vive en un componente porque tiene que aparecer en los tres lugares por
@@ -57,7 +58,7 @@
 {#if listo && estado && !estado.operativo && invitar}
     <div class="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-4 text-left">
         <p class="text-sm font-semibold text-sky-900">
-            <i class="fa-solid fa-mobile-screen-button mr-1"></i>
+            <Smartphone size={16} class="mr-1" />
             Activa el Control de Asistencia
         </p>
         <p class="mt-1 text-xs text-sky-900">
@@ -81,7 +82,7 @@
     {#if variante === 'linea'}
         <button class="flex w-full items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-left text-xs text-amber-800 hover:bg-amber-100"
                 on:click={() => goto('/panel/asistencia/ausencias')}>
-            <i class="fa-solid fa-triangle-exclamation"></i>
+            <TriangleAlert size={16} />
             <span class="flex-1">
                 {alertas.length} persona(s) llevan dias sin marcar{contexto ? ' — ' + contexto : ''}
             </span>
@@ -92,7 +93,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex-1 min-w-[220px]">
                     <p class="text-sm font-semibold text-amber-900">
-                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        <TriangleAlert size={16} class="mr-1" />
                         {alertas.length} persona(s) llevan dias sin marcar
                     </p>
                     <p class="mt-0.5 text-xs text-amber-800">{nombres}.</p>

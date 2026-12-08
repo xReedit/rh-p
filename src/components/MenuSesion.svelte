@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ChevronDown, LogOut } from 'lucide-svelte';
     // Quien esta usando el sistema, y como salir.
     //
     // POR QUE SE MUESTRA EL USUARIO
@@ -61,7 +62,7 @@
     <button class="ses-trigger" class:abierto on:click={() => (abierto = !abierto)}
             aria-expanded={abierto} aria-haspopup="menu" title="Tu sesion">
         <span class="ses-chip">{inicial(usuario)}</span>
-        <i class="fa-solid fa-angle-down ses-flecha"></i>
+        <ChevronDown size={16} class="ses-flecha" />
     </button>
 
     {#if abierto}
@@ -75,7 +76,7 @@
             </div>
 
             <button class="ses-salir" role="menuitem" on:click={salir}>
-                <i class="fa-solid fa-right-from-bracket"></i>
+                <LogOut size={16} />
                 Cerrar sesion
             </button>
         </div>

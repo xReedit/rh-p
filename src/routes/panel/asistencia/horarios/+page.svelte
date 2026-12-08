@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft, Clock } from 'lucide-svelte';
     // Horarios del personal.
     //
     // Es la misma pantalla que el POS, contra los mismos endpoints. Se duplica
@@ -325,10 +326,10 @@
         <div class="flex items-center gap-3">
             <button class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
                     on:click={abrirMasivo}>
-                <i class="fa-solid fa-clock"></i> Horario para varios
+                <Clock size={16} /> Horario para varios
             </button>
             <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={() => goto('../asistencia')}>
-                <i class="fa-solid fa-arrow-left"></i> Volver
+                <ArrowLeft size={16} /> Volver
             </button>
         </div>
     </div>

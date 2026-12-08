@@ -42,6 +42,7 @@
 		"exceljs": "^4.3.0",
 		"gridjs": "^6.0.6",
 		"gridjs-svelte": "^2.1.1",
+		"lucide-svelte": "^1.0.1",
 		"simple-svelte-autocomplete": "^2.5.2",
 		"sweetalert2": "^11.7.3"
 	}

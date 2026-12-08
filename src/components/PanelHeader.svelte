@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft } from 'lucide-svelte';
     // El encabezado de una pantalla del panel.
     //
     // Existe porque cada pagina se armaba el suyo: distintos tamanos de titulo,
@@ -35,7 +36,7 @@
         {#if volverA}
             <button class="btn-link text-sm text-neutral-600 hover:text-black"
                     on:click={() => goto(volverA)}>
-                <i class="fa-solid fa-arrow-left"></i> {volverTexto}
+                <ArrowLeft size={16} /> {volverTexto}
             </button>
         {/if}
     </div>

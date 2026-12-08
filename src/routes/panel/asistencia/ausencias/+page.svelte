@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft } from 'lucide-svelte';
     // Quien no esta marcando, y por que.
     //
     // Desde que los dias no trabajados se descuentan solos de la boleta, no
@@ -109,7 +110,7 @@
             </p>
         </div>
         <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={() => goto('../asistencia')}>
-            <i class="fa-solid fa-arrow-left"></i> Volver
+            <ArrowLeft size={16} /> Volver
         </button>
     </div>
 

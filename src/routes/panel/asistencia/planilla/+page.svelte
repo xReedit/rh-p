@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft, TriangleAlert } from 'lucide-svelte';
     // De las marcas a la boleta.
     //
     // Dos pasos a proposito: primero se ve el calculo con el detalle de como
@@ -113,7 +114,7 @@
             </p>
         </div>
         <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={() => goto('../asistencia')}>
-            <i class="fa-solid fa-arrow-left"></i> Volver
+            <ArrowLeft size={16} /> Volver
         </button>
     </div>
 
@@ -305,7 +306,7 @@
                 </div>
                 {#if nAusencias}
                     <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        <TriangleAlert size={16} class="mr-1" />
                         Hay {nAusencias} persona(s) sin marcar que todavia no resolviste.
                         Si alguna estaba de vacaciones, se le va a descontar igual.
                     </p>

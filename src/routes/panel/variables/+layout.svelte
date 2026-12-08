@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Plus } from 'lucide-svelte';
     import { fly, fade } from 'svelte/transition'
     import AddVariable from '$root/components/Add-variable.svelte';
 	import {IdVariableStorage} from '$root/Store';
@@ -34,7 +35,7 @@
     <PanelHeader titulo="Variables"
                  bajada="Los conceptos con los que se calcula la remuneracion: ingresos, descuentos y aportaciones."
                  volverA="/panel">
-        <button class="btn btn-primary" on:click={openDialogAdd}><i class="fa fa-plus"></i>Agregar</button>
+        <button class="btn btn-primary" on:click={openDialogAdd}><Plus size={16} />Agregar</button>
     </PanelHeader>
 
 

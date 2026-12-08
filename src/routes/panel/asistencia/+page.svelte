@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft, FileSpreadsheet } from 'lucide-svelte';
     // Control de Asistencia, lado Recursos Humanos.
     //
     // Las marcas las toma el POS (QR rotativo en el marcador, celular enrolado).
@@ -225,7 +226,7 @@
             <button class="rounded-md bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-700"
                     on:click={() => goto('asistencia/planilla')}>A la boleta</button>
             <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={goBack}>
-                <i class="fa-solid fa-arrow-left"></i> Volver
+                <ArrowLeft size={16} /> Volver
             </button>
         </div>
     </div>
@@ -344,7 +345,7 @@
             {#if reporte}
                 <button class="rounded-md border border-green-600 px-4 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50"
                         on:click={descargarCsv}>
-                    <i class="fa-solid fa-file-excel"></i> Descargar Excel
+                    <FileSpreadsheet size={16} /> Descargar Excel
                 </button>
                 <p class="pb-2 text-xs text-neutral-500">{reporte.dias} dia(s)</p>
             {/if}

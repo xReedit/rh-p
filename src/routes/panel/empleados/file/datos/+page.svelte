@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Save } from 'lucide-svelte';
   import Button from '$root/components/Button.svelte'
   import { goto } from "$app/navigation";   
   import { postData, getData, putData, postDataJSON } from '$root/services/httpClient.services'
@@ -181,6 +182,6 @@
             </div>
         </div>
       
-      <Button icon="fa fa-save" color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
+      <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
     </form>
 </div>

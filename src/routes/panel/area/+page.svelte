@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Plus, Save } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import { getValueToken, isLogin } from '$root/services/login.services'    
     import { goto } from "$app/navigation";   
@@ -80,7 +81,7 @@
     <PanelHeader titulo="Area"
                  bajada="Las Areas que conforman los empleados."
                  volverA="/panel">
-        <Button icon="fa fa-plus" color="primary" on:click={()=>handleToggleModal()}>Agregar</Button>
+        <Button icon={Plus} color="primary" on:click={()=>handleToggleModal()}>Agregar</Button>
     </PanelHeader>
 
 
@@ -116,7 +117,7 @@
                 <p class="mb-2">Introduce un nombre para Area</p>
                 <input type="text" class="uppercase" placeholder="Area" id="txtRol" bind:value={descripcionRol}>                
                 <br>
-                <Button icon="fa fa-save" color="primary" loader={_loaderStatus} on:click={() => guardarArea()}>Registrar</Button>
+                <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => guardarArea()}>Registrar</Button>
             </div>
         </svelte:fragment>
     </Modal>    

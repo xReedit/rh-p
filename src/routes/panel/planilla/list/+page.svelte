@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { List, Settings, Table } from 'lucide-svelte';
 	import { onMount } from "svelte";
     import Grid from "gridjs-svelte"  
     import { h, html, Row } from "gridjs";
@@ -101,9 +102,9 @@
     //             name: 'Total Pagado',
     //             formatter: (cell) => {                    
     //                 if ( cell === '0.00') {
-    //                     return html(`<p><i title="cerrado" class="fa fa-unlock text-gray-500"></i></p>`)
+    //                     return html(`<p title="cerrado" class="text-gray-500">${ICONO_HTML.lockOpen}</p>`)
     //                 } else {
-    //                     return html(`<b>${cell} <i class="fa fa-lock text-green-500"></i></b>`)
+    //                     return html(`<b>${cell} <span class="text-green-500">${ICONO_HTML.lock}</span></b>`)
     //                 }
     //             }
     //         },
@@ -113,7 +114,7 @@
     //                 return h('button', {
     //                     className: 'btn btn-sm btn-primary mr-1',
     //                     onClick: () => edit(row.cells[0].data)
-    //                 }, html('<i class="fa fa-list-alt" title="Boleta de Pago"></i>'),)
+    //                 }, html(ICONO_HTML.list),)
                     
     //             }
     //         }
@@ -151,7 +152,7 @@
                  bajada="Los colaboradores con contrato vigente en el periodo seleccionado."
                  volverA="/panel">
         <button class="btn btn-success" on:click={() => descargarTablaExcel()}>
-            <i class="fa fa-table"></i> Descargar
+            <Table size={16} /> Descargar
         </button>
     </PanelHeader>
 
@@ -166,7 +167,7 @@
         </div>
         <span class="flex-1"></span>
         <a class="pb-2 text-xs text-sky-600 hover:underline" href="/panel/planilla/configuracion">
-            <i class="fa-solid fa-gear"></i> Configuracion de planilla
+            <Settings size={16} /> Configuracion de planilla
         </a>
     </div>
   
@@ -219,7 +220,7 @@
                             </p>
                             <button class="ml-2 btn btn-sm btn-primary" 
                                 on:click={() => edit(item)}
-                                title="Boleta de Pago"><i class="fa fa-list-alt" title="Boleta de Pago"></i></button>
+                                title="Boleta de Pago"><List size={16} /></button>
                         </div>
 
                     </td>                    

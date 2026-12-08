@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft, Lock, LockOpen, MessageCircle, Printer, Trash2 } from 'lucide-svelte';
 	import { page } from '$app/stores';
 	import Modal from '$root/components/Modal.svelte';
 	import { getData, postData, putData } from '$root/services/httpClient.services';
@@ -356,7 +357,7 @@
         <div class="flex" hidden={showPrintPdf}>
                      
             <a class="btn btn-secondary" href="./list">
-                <i class="fa fa-arrow-left"></i>                
+                <ArrowLeft size={16} />                
             </a>             
         </div>
     </div>
@@ -463,7 +464,7 @@
                         <div class="flex justify-center">
                             <button class="m-0 p-0 btn-remove-item animate__animated animate__fadeInLeft animate__faster"
                                 on:click={() => remove(item)}>
-                                <i class="fa fa-trash text-red-500"></i>
+                                <Trash2 size={16} class="text-red-500" />
                             </button>
                             <p class="uppercase transition-all ease-in-out hover:-translate-x-1">{item.nom_variable}</p>
                         </div>                           
@@ -492,7 +493,7 @@
                             <div class="flex">
                                 <button class="m-0 p-0 btn-remove-item animate__animated animate__fadeInLeft animate__faster"
                                     on:click={() => remove(item)}>
-                                    <i class="fa fa-trash text-red-500"></i>
+                                    <Trash2 size={16} class="text-red-500" />
                                 </button>
                                 <div>
                                     <p class="uppercase transition-all ease-in-out hover:-translate-x-1">{item.nom_variable}</p>
@@ -528,7 +529,7 @@
                         <div class="flex">
                             <button class="m-0 p-0 btn-remove-item animate__animated animate__fadeInLeft animate__faster"
                                 on:click={() => remove(item)}>
-                                <i class="fa fa-trash text-red-500"></i>
+                                <Trash2 size={16} class="text-red-500" />
                             </button>
                             <p class="uppercase transition-all ease-in-out hover:-translate-x-1">{item.nom_variable}</p>
                         </div>                                              
@@ -564,21 +565,21 @@
         <div>
             {#if planillaCerrada}                
                 <button class="btn btn-warning mr-1" on:click={checkAbrirPeriodo}>
-                    <i class="fa fa-unlock"></i>
+                    <LockOpen size={16} />
                     Abrir Planilla
                 </button>            
             {:else}
               <button class="btn btn-primary mr-1" on:click={checkCerrarPeriodo}>
-                <i class="fa fa-lock"></i>
+                <Lock size={16} />
                 Cerrar Planilla
             </button>            
             {/if}
             <button class="btn btn-secondary mr-1" disabled={!planillaCerrada} on:click={printBoleta}>
-                <i class="fa fa-print"></i>
+                <Printer size={16} />
                 Imprimir Boleta de pago
             </button>
             <!-- <button class="btn btn-success mr-1" disabled={!btnEnvioEnabled}>
-                <i class="fa fa-whatsapp"></i>
+                <MessageCircle size={16} />
                 Enviarlo por WhatsApp
             </button>             -->
         </div>

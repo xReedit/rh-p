@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ChevronDown, CircleCheck } from 'lucide-svelte';
     // El local en el que se esta trabajando, en la barra de arriba.
     //
     // POR QUE AQUI Y NO EN CADA PANTALLA
@@ -74,7 +75,7 @@
                     aria-expanded={abierto} aria-haspopup="listbox">
                 <span class="sede-chip">{inicial(actual?.nombre)}</span>
                 <span class="sede-nombre">{actual?.nombre || 'Elegir local'}</span>
-                <i class="fa-solid fa-angle-down sede-flecha"></i>
+                <ChevronDown size={16} class="sede-flecha" />
             </button>
         {:else}
             <!-- Un solo local: se muestra, pero no invita a tocar algo que no
@@ -106,7 +107,7 @@
                                 </span>
                             </span>
                             {#if activo}
-                                <i class="fa-solid fa-circle-check sede-check"></i>
+                                <CircleCheck size={16} class="sede-check" />
                             {/if}
                         </button>
                     {/each}

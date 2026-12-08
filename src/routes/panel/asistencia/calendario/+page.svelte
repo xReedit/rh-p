@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ArrowLeft } from 'lucide-svelte';
     // Calendario: dias de cierre, feriados y quien trabaja en su dia libre.
     //
     // Es la misma pantalla que tiene el POS, contra los mismos endpoints. Se
@@ -347,7 +348,7 @@
             </p>
         </div>
         <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={() => goto('../asistencia')}>
-            <i class="fa-solid fa-arrow-left"></i> Volver
+            <ArrowLeft size={16} /> Volver
         </button>
     </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Plus } from 'lucide-svelte';
     import Grid from "gridjs-svelte"
     import { h } from "gridjs";
     import { es_La } from '$root/services/es_La';
@@ -108,7 +109,7 @@
                  bajada="Aquí están todos los empleados de tu empresa."
                  volverA="/panel">
         <a class="btn btn-primary" href="./file/datos">
-                <i class="fa fa-plus mr-1"></i>
+                <Plus size={16} class="mr-1" />
                 Agregar
             </a>
     </PanelHeader>

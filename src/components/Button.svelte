@@ -1,9 +1,10 @@
-<script lang="ts">    
-    export let icon : String = ''
+<script lang="ts">
+    import { Check } from 'lucide-svelte';    
+    // Componente de lucide-svelte (p. ej. icon={Save}); antes era una clase de FontAwesome
+    export let icon: any = null
     export let color : String = ''    
     export let loader = 0      
 
-    const marginIcon = icon !== '' ? 'mr-1' : ''
     const colorButton = {
         'default': 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500 text-white',
         'warning': 'bg-yellow-500 hover:bg-yellow-600 focus:bg-yellow-600 text-balck',
@@ -24,9 +25,9 @@
     <div class="flex"> 
         <div>
             {#if loader === 0}
-                <div>
-                    <i class='{ icon } {marginIcon}'></i>        
-                </div>
+                {#if icon}
+                    <svelte:component this={icon} size={16} class="mr-1" />
+                {/if}
             {:else}
                 {#if loader === 1}            
                 <div>
@@ -39,7 +40,7 @@
                 {#if loader === 2}
                 <div>
 
-                    <i class="fa fa-check text-green mr-1"></i>
+                    <Check size={16} class="text-green mr-1" />
                 </div>
                 {/if}  
             {/if}    

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Plus, Save } from 'lucide-svelte';
   import img from '$root/static/images/paper1.png';	
   import { postData, getData, putData } from '$root/services/httpClient.services'
 	import { onMount } from 'svelte';
@@ -287,7 +288,7 @@
         </div>      
       {/each}
 
-      <button hidden={!showBtnAdd} class="btn btn-primary" on:click={() => addNewContrato()}> <i class="fa fa-plus"></i></button>
+      <button hidden={!showBtnAdd} class="btn btn-primary" on:click={() => addNewContrato()}> <Plus size={16} /></button>
     </div>
     
     <br>
@@ -434,7 +435,7 @@
                 </div>
             </div>
         </div>        
-        <Button icon="fa fa-save" color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
+        <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
 
       </form>
     </div>

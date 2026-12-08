@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Plus, Save } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import { getValueToken, isLogin } from '$root/services/login.services'    
     import { goto } from "$app/navigation";   
@@ -89,7 +90,7 @@
     <PanelHeader titulo="Roles"
                  bajada="Los roles son actividades que contribuyen a los objetivos de la empresa, como por ejemplo un Cocinero o un Mozo."
                  volverA="/panel">
-        <Button icon="fa fa-plus" color="primary" on:click={()=>handleToggleModal()}>Agregar</Button>
+        <Button icon={Plus} color="primary" on:click={()=>handleToggleModal()}>Agregar</Button>
     </PanelHeader>
 
 
@@ -125,7 +126,7 @@
                 <p class="mb-2">Introduce un nombre para el nuevo rol</p>
                 <input type="text" class="uppercase" placeholder="Rol" id="txtRol" bind:value={descripcionRol}>                
                 <br>
-                <Button icon="fa fa-save" color="primary" loader={_loaderStatus} on:click={() => guardarRol()}>Registrar</Button>
+                <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => guardarRol()}>Registrar</Button>
             </div>
         </svelte:fragment>
     </Modal>    

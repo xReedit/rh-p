@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ICONO_HTML } from '$root/components/iconosHtml';
 	import Grid from "gridjs-svelte"
 	import { getData, postData, postDataJSON, putData } from '$root/services/httpClient.services';
 	import { getValueToken, verifyLogin } from '$root/services/login.services';
@@ -65,10 +66,10 @@
                     return [h('button', {
                         className: 'btn btn-sm btn-primary mr-1',
                         onClick: () => edit(row.cells[0].data)
-                    }, html('<i class="fa fa-pencil"></i>'),) , h('button', {
+                    }, html(ICONO_HTML.pencil),) , h('button', {
                         className: 'btn btn-sm btn-danger',
                         onClick: () => remove(row.cells[0].data)
-                    }, html('<i class="fa fa-trash"></i>'),)]
+                    }, html(ICONO_HTML.trash),)]
                     
                 }
             }

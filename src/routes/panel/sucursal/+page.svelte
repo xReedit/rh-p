@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { Plus, Save } from 'lucide-svelte';
+    import { ICONO_HTML } from '$root/components/iconosHtml';
     import { onMount } from 'svelte';
     import { getValueToken, isLogin } from '$root/services/login.services'    
     import { goto } from "$app/navigation";   
@@ -71,7 +73,7 @@
                     return h('button', {
                         className: 'btn btn-sm btn-primary mr-1',
                         onClick: () => editSede(row.cells[0].data)
-                    }, html('<i class="fa fa-pencil"></i>'),)
+                    }, html(ICONO_HTML.pencil),)
                     
                 }
             }         
@@ -129,7 +131,7 @@
     <PanelHeader titulo="Centro de Trabajo"
                  bajada="Lugar, ciudad o sucursal de trabajo."
                  volverA="/panel">
-        <Button icon="fa fa-plus" color="primary" on:click={()=>addSede()}>Agregar</Button>
+        <Button icon={Plus} color="primary" on:click={()=>addSede()}>Agregar</Button>
     </PanelHeader>
 
 
@@ -168,7 +170,7 @@
             <br>
 
             <div class="pl-2">
-                <Button icon="fa fa-save" color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Registrar</Button>
+                <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Registrar</Button>
             </div>
             </form>
         </svelte:fragment>

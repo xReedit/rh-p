@@ -13,7 +13,6 @@
     // Poniendolo primero, las utilidades vuelven a ser las ultimas y ganan.
     import '$root/styles/micss.css';
     import "../app.css";
-    import '$root/js/all.min.js';
     import Toolbar from '$root/components/Toolbar.svelte'       
 
 </script>
