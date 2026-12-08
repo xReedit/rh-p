@@ -1,4 +1,4 @@
-@import "https://cdn.jsdelivr.net/npm/gridjs/dist/theme/mermaid.min.css";
+@import "gridjs/dist/theme/mermaid.min.css";
 @tailwind base;
 
 @layer base {

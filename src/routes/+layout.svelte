@@ -13,6 +13,7 @@
     // Poniendolo primero, las utilidades vuelven a ser las ultimas y ganan.
     import '$root/styles/micss.css';
     import "../app.css";
+    import 'animate.css/animate.min.css'; // antes por CDN en app.html
     import Toolbar from '$root/components/Toolbar.svelte'       
 
 </script>

@@ -3,3 +3,11 @@
 @tailwind utilities;
 
 
+
+/* Los iconos de Lucide van junto al texto ("<- Volver"), como iban los de
+   FontAwesome. El preflight de Tailwind pone `svg { display: block }` y los
+   mandaba a una linea aparte. Fuera de @layer: Tailwind purga lo que esta en una
+   capa si la clase no aparece en src/ (lucide-icon la pone el paquete). Con
+   :where la especificidad es la de `svg`: gana al preflight por ir despues y
+   las utilidades (`hidden`, `block`) le siguen ganando. */
+svg:where(.lucide-icon) { display: inline-block; vertical-align: -0.125em; }
