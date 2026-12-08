@@ -12,7 +12,6 @@
     // la bitacora.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
     import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { getData, postDataJSON, deleteData } from '$root/services/httpClient.services';
@@ -58,7 +57,6 @@
     let historial: any[] = [];
 
     onMount(async () => {
-        await isLogin();
         mes = new Date().toISOString().slice(0, 7);
         await cargar();
         isPreloadShow = false;

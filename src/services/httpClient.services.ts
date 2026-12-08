@@ -1,4 +1,4 @@
-import { PUBLIC_API_KEY } from '$env/static/public'
+import { PUBLIC_API_KEY, PUBLIC_URL_LOGIN_OUT_USER } from '$env/static/public'
 import { sedeParaPedido } from './sede.store'
 
 /**
@@ -19,6 +19,16 @@ const armarUrl = (controller: string, event: string) => {
 }
 
 
+
+/**
+ * La sesion se revisa una sola vez al entrar al panel. Si el token vence a mitad
+ * del trabajo, la primera respuesta 401 de la API lleva al login.
+ */
+export const revisarSesion = (r: Response): Response => {
+    if (r.status === 401) { window.location.href = PUBLIC_URL_LOGIN_OUT_USER }
+    return r
+}
+
 // export function get apirest
 export const getData = async (controller: string, event: string, payload: any = null) => {
     const url = armarUrl(controller, event)
@@ -30,16 +40,16 @@ export const getData = async (controller: string, event: string, payload: any = 
 
     let response;    
     if (payload) {
-        response = await fetch(url, {
+        response = revisarSesion(await fetch(url, {
             method: 'GET',
             headers,
             body: JSON.stringify(payload)
-        })
+        }))
     } else {
-        response = await fetch(url, {
+        response = revisarSesion(await fetch(url, {
             method: 'GET',
             headers
-        })
+        }))
     }
 
     return response.json()
@@ -54,11 +64,11 @@ export const postData = async (controller: string, event: string, payload: any) 
         'Authorization': `Bearer ${token}`
     }
     
-    return await fetch(url, {
+    return revisarSesion(await fetch(url, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload)
-    })    
+    }))    
 }
 
 export const postDataJSON = async (controller: string, event: string, payload: any) => {
@@ -68,11 +78,11 @@ export const postDataJSON = async (controller: string, event: string, payload: a
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
     }
-    const _rpt = await fetch(url, {
+    const _rpt = revisarSesion(await fetch(url, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload)
-    })
+    }))
 
     return _rpt.json()
 }
@@ -85,11 +95,11 @@ export const putData = async (controller: string, event: string, payload: any = 
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
     }
-    return await fetch(url, {
+    return revisarSesion(await fetch(url, {
         method: 'PUT',
         headers,
         body: payload ? JSON.stringify(payload) : payload
-    })
+    }))
 }
 
 // export function delete apirest
@@ -100,8 +110,8 @@ export const deleteData = async (controller: string, event: string) => {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
     }
-    return await fetch(url, {
+    return revisarSesion(await fetch(url, {
         method: 'DELETE',
         headers
-    })
+    }))
 }

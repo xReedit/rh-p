@@ -9,7 +9,6 @@
     // empezar lleno y podar.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
     import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { getData, postDataJSON } from '$root/services/httpClient.services';
@@ -33,7 +32,6 @@
     let guardando = false;
 
     onMount(async () => {
-        await isLogin();
         await cargar();
         isPreloadShow = false;
     });

@@ -16,8 +16,6 @@
     // numeros no cuadran con la planilla, es un error -- no dos criterios.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
-    import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { getData, postDataJSON } from '$root/services/httpClient.services';
     import Preload from '$root/components/Preload.svelte';
@@ -31,7 +29,6 @@
     let calculando = false;
 
     onMount(async () => {
-        if (!isLogin()) { goto('/'); return; }
         await cargarPeriodos();
         isPreloadShow = false;
         if (periodo) { await calcular(); }

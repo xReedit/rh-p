@@ -2,7 +2,7 @@
     import { Plus, Save } from 'lucide-svelte';
     import { ICONO_HTML } from '$root/components/iconosHtml';
     import { onMount } from 'svelte';
-    import { getValueToken, isLogin } from '$root/services/login.services'    
+    import { getValueToken } from '$root/services/login.services'    
     import { goto } from "$app/navigation";   
     import { fly, fade } from 'svelte/transition'
     import { postData, getData, putData } from '$root/services/httpClient.services'
@@ -36,7 +36,6 @@
     }
 
     onMount(async () => {        
-        isLogin()
         loadData()
     })
 

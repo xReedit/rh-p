@@ -10,7 +10,6 @@
     // cerradura.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
     import { fade } from 'svelte/transition';
     import { getData, putData } from '$root/services/httpClient.services';
     import Preload from '$root/components/Preload.svelte';
@@ -41,7 +40,6 @@
     let guardando = false;
 
     onMount(async () => {
-        await isLogin();
         await cargar();
         isPreloadShow = false;
     });

@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Banknote, Clock, Guitar, House, Scissors, ShieldUser, Table, Users } from 'lucide-svelte';
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services'    
     import { fade } from 'svelte/transition'
     import Preload from '$root/components/Preload.svelte';
     import AlertaAusencias from '$root/components/AlertaAusencias.svelte';
@@ -9,7 +8,6 @@
     let isPreloadShow = true;
 
     onMount(async () => {        
-        await isLogin()
         isPreloadShow = false;        
     })
 

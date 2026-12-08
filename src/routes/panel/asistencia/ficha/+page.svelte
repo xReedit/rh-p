@@ -13,8 +13,6 @@
     // trabajador.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
-    import { goto } from '$app/navigation';
     import { page } from '$app/stores';
     import { fade } from 'svelte/transition';
     import { getData, postDataJSON } from '$root/services/httpClient.services';
@@ -31,7 +29,6 @@
     let cargando = false;
 
     onMount(async () => {
-        if (!isLogin()) { goto('/'); return; }
         idcolaborador = Number($page.url.searchParams.get('id')) || 0;
 
         await Promise.all([cargarPersonal(), cargarPeriodos()]);

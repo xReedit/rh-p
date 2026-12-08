@@ -14,7 +14,6 @@
     // llego tarde, asi que cambiarlo hacia atras cambia lo que se le descuenta.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
     import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { getData, putData, postDataJSON } from '$root/services/httpClient.services';
@@ -105,7 +104,6 @@
     let confirmar: null | { texto: string; titulo: string; accion: () => void } = null;
 
     onMount(async () => {
-        await isLogin();
         await cargar();
         isPreloadShow = false;
     });

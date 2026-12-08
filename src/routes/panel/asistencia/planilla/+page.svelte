@@ -11,7 +11,6 @@
     // para el periodo, y no toca los adelantos ni bonos cargados a mano.
 
     import { onMount } from 'svelte';
-    import { isLogin } from '$root/services/login.services';
     import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { getData, postDataJSON } from '$root/services/httpClient.services';
@@ -38,7 +37,6 @@
     let nAusencias = 0;
 
     onMount(async () => {
-        await isLogin();
         const hoy = new Date().toISOString().slice(0, 10);
         hasta = hoy;
         desde = hoy.slice(0, 8) + '01';
