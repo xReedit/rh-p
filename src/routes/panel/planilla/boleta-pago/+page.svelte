@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, Lock, LockOpen, MessageCircle, Printer, Trash2 } from 'lucide-svelte';
+    import { ArrowLeft, Lock, LockOpen, MessageCircle, Printer, Trash2 } from '@lucide/svelte';
 	import { page } from '$app/stores';
 	import Modal from '$root/components/Modal.svelte';
 	import { getData, postData, putData } from '$root/services/httpClient.services';

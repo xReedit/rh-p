@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Plus, Save } from 'lucide-svelte';
+    import { Plus, Save } from '@lucide/svelte';
     import { ICONO_HTML } from '$root/components/iconosHtml';
     import { onMount } from 'svelte';
     import { getValueToken } from '$root/services/login.services'    

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { List, Settings, Table } from 'lucide-svelte';
+    import { List, Settings, Table } from '@lucide/svelte';
 	import { onMount } from "svelte";
     import Grid from "gridjs-svelte"  
     import { h, html, Row } from "gridjs";
@@ -288,6 +288,7 @@
     
     <br>    
     <table style="width: 350px;">
+        <tbody>
         <tr>
             <td>Remuneración Básica Mensual</td>
             <td align="center">{formatCurrency(dataResumen.total.toString())}</td>
@@ -304,5 +305,6 @@
             <td>Varones</td>
             <td align="center">{dataResumen.hombres}</td>
         </tr>
+        </tbody>
     </table>
 </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, TriangleAlert } from 'lucide-svelte';
+    import { ArrowLeft, TriangleAlert } from '@lucide/svelte';
     // De las marcas a la boleta.
     //
     // Dos pasos a proposito: primero se ve el calculo con el detalle de como

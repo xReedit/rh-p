@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft } from 'lucide-svelte';
+    import { ArrowLeft } from '@lucide/svelte';
     // Calendario: dias de cierre, feriados y quien trabaja en su dia libre.
     //
     // Es la misma pantalla que tiene el POS, contra los mismos endpoints. Se

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Plus } from 'lucide-svelte';
+    import { Plus } from '@lucide/svelte';
     import Grid from "gridjs-svelte"
     import { h } from "gridjs";
     import { es_La } from '$root/services/es_La';

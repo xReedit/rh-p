@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Plus } from 'lucide-svelte';
+    import { Plus } from '@lucide/svelte';
     import { fly, fade } from 'svelte/transition'
     import AddVariable from '$root/components/Add-variable.svelte';
 	import {IdVariableStorage} from '$root/Store';

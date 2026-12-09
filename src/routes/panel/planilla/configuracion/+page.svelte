@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft } from 'lucide-svelte';
+    import { ArrowLeft } from '@lucide/svelte';
     // Como lleva la planilla esta empresa.
     //
     // Dos decisiones que se contestan una vez: cada cuanto se paga y que tan

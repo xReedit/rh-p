@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Save } from 'lucide-svelte';
+    import { Save } from '@lucide/svelte';
   import Button from '$root/components/Button.svelte'
   import { goto } from "$app/navigation";   
   import { postData, getData, putData, postDataJSON } from '$root/services/httpClient.services'

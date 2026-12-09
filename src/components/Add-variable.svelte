@@ -1,5 +1,5 @@
 <script>
-    import { Save } from 'lucide-svelte';
+    import { Save } from '@lucide/svelte';
 	import { getData, postData, putData } from '$root/services/httpClient.services';
 	import { getValueToken } from '$root/services/login.services';
   import { createEventDispatcher, onMount } from 'svelte'

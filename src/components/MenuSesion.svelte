@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ChevronDown, LogOut } from 'lucide-svelte';
+    import { ChevronDown, LogOut } from '@lucide/svelte';
     // Quien esta usando el sistema, y como salir.
     //
     // POR QUE SE MUESTRA EL USUARIO

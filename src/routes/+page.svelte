@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ChevronRight } from 'lucide-svelte';
+    import { ChevronRight } from '@lucide/svelte';
     // La entrada a Recursos Humanos.
     //
     // Antes esta ruta no existia: ir a la raiz daba 404. Y el propio SSO,

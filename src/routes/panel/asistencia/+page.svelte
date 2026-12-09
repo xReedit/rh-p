@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, FileSpreadsheet } from 'lucide-svelte';
+    import { ArrowLeft, FileSpreadsheet } from '@lucide/svelte';
     // Control de Asistencia, lado Recursos Humanos.
     //
     // Las marcas las toma el POS (QR rotativo en el marcador, celular enrolado).

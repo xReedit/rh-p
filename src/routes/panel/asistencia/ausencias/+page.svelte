@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft } from 'lucide-svelte';
+    import { ArrowLeft } from '@lucide/svelte';
     // Quien no esta marcando, y por que.
     //
     // Desde que los dias no trabajados se descuentan solos de la boleta, no

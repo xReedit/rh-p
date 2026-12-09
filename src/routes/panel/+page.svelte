@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Banknote, Clock, Guitar, House, Scissors, ShieldUser, Table, Users } from 'lucide-svelte';
+    import { Banknote, Clock, Guitar, House, Scissors, ShieldUser, Table, Users } from '@lucide/svelte';
     import { onMount } from 'svelte';
     import { fade } from 'svelte/transition'
     import Preload from '$root/components/Preload.svelte';

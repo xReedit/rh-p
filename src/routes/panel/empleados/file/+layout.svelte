@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { ArrowLeft } from 'lucide-svelte';
+    import { ArrowLeft } from '@lucide/svelte';
 	import { page } from "$app/stores";
-	import { debug, onMount } from "svelte/internal";    
+	import { onMount } from "svelte";    
     import { goto } from '$app/navigation';
     import {IdColaboradorEdit} from '$root/Store';
 

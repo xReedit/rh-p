@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft } from 'lucide-svelte';
+    import { ArrowLeft } from '@lucide/svelte';
     // El encabezado de una pantalla del panel.
     //
     // Existe porque cada pagina se armaba el suyo: distintos tamanos de titulo,

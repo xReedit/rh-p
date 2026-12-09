@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { Check } from 'lucide-svelte';    
-    // Componente de lucide-svelte (p. ej. icon={Save}); antes era una clase de FontAwesome
+    import { Check } from '@lucide/svelte';    
+    // Componente de @lucide/svelte (p. ej. icon={Save}); antes era una clase de FontAwesome
     export let icon: any = null
     export let color : String = ''    
     export let loader = 0

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Plus, Save } from 'lucide-svelte';
+    import { Plus, Save } from '@lucide/svelte';
     import { onMount } from 'svelte';
     import { getValueToken } from '$root/services/login.services'    
     import { goto } from "$app/navigation";   

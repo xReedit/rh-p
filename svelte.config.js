@@ -2,8 +2,7 @@
 // adaptador que solo conoce Node 16 y 18, y el build de Vercel ya corre en
 // Node 22. Resultado: "Unsupported Node.js version: v22".
 import adapter from '@sveltejs/adapter-vercel';
-import { vitePreprocess } from '@sveltejs/kit/vite';
-import preprocess from 'svelte-preprocess';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -19,16 +18,12 @@ const config = {
 		}
 	},
 	preprocess: vitePreprocess(),	
-	compilerOptions: {
-		enableSourcemap: true,
-	}
 };
 
 export default config;
 
 // import adapter from '@sveltejs/adapter-auto';
-// import preprocess from 'svelte-preprocess';
-
+// 
 // /** @type {import('@sveltejs/kit').Config} */
 // const config = {
 // 	// Consult https://github.com/sveltejs/svelte-preprocess

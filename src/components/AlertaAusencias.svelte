@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Smartphone, TriangleAlert } from 'lucide-svelte';
+    import { Smartphone, TriangleAlert } from '@lucide/svelte';
     // El aviso de que hay gente sin marcar.
     //
     // Vive en un componente porque tiene que aparecer en los tres lugares por

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Plus, Save } from 'lucide-svelte';
+    import { Plus, Save } from '@lucide/svelte';
   import img from '$root/static/images/paper1.png';	
   import { postData, getData, putData } from '$root/services/httpClient.services'
 	import { onMount } from 'svelte';

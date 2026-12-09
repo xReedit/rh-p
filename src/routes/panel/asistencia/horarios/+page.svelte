@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, Clock } from 'lucide-svelte';
+    import { ArrowLeft, Clock } from '@lucide/svelte';
     // Horarios del personal.
     //
     // Es la misma pantalla que el POS, contra los mismos endpoints. Se duplica

@@ -1,5 +1,5 @@
 // Iconos como TEXTO HTML, para las celdas de gridjs (`html('…')`), que no
-// aceptan componentes Svelte. Trazos copiados de lucide-svelte (pencil, trash-2)
+// aceptan componentes Svelte. Trazos copiados de Lucide (pencil, trash-2)
 // para que se vean igual que el resto.
 // ponytail: solo los 2 que usan las tablas; el kit del Paso 3 reemplaza gridjs y este archivo se va.
 

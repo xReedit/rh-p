@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ChevronDown, CircleCheck } from 'lucide-svelte';
+    import { ChevronDown, CircleCheck } from '@lucide/svelte';
     // El local en el que se esta trabajando, en la barra de arriba.
     //
     // POR QUE AQUI Y NO EN CADA PANTALLA
