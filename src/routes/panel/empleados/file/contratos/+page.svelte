@@ -324,7 +324,7 @@
                 <p class="p-label mt-2">Cargo:</p>
                 <!-- Escribir un cargo que no existe lo crea al guardar (getSeletecDataValue) -->
                 <input id="comboRol" list="lista-roles" value={selectedRol?.descripcion || ''} required autocomplete="off"
-                  class="w-full mb-2" placeholder="Elegir o escribir uno nuevo" />
+                  class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
                 <datalist id="lista-roles">
                   {#each listRol as it}<option value={it.descripcion}></option>{/each}
                 </datalist>                
@@ -345,7 +345,7 @@
                 <p class="p-label mt-1">Equipo:</p>
                 <!-- Escribir un equipo que no existe lo crea al guardar (getSeletecDataValue) -->
                 <input id="comboEquipo" list="lista-equipos" value={selectedEquipo?.descripcion || ''} required autocomplete="off"
-                  class="w-full mb-2" placeholder="Elegir o escribir uno nuevo" />
+                  class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
                 <datalist id="lista-equipos">
                   {#each listAra as it}<option value={it.descripcion}></option>{/each}
                 </datalist>                
