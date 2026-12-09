@@ -36,6 +36,15 @@ restaurante, no un técnico (ver criterio de UI para usuarios básicos del POS).
 - Piezas: Button (primario / secundario / peligro), IconButton con texto de ayuda, Table con orden + búsqueda + paginación simple ("1–5 de 5 ‹ ›"), Field (label + input + error), Card, Tabs, Dialog y aviso no bloqueante (reemplaza sweetalert2).
 - Acciones de fila: un botón de ícono para editar y las acciones peligrosas ("Dar de baja") en menú o con confirmación, no como botón rojo en cada fila.
 - Piloto: **Empleados** (lista + ficha). Después, pantalla por pantalla.
+- **Diseño elegido (2026-12-09): alternativa A "Claro, con tabla"** del lienzo
+  https://claude.ai/artifact/65cybyARQc3fLikaSrrA3M (artboard Main). Menú lateral blanco agrupado
+  (Personas / Pagos / Ajustes) con el local arriba, 4 tarjetas de resumen, tabla con buscador +
+  área + selector Activos/De baja + paginación, edición en panel lateral (no modal).
+- **Movimiento (pedido explícito: "que no se sienta tosco"):** 120–340 ms, `cubic-bezier(.22,1,.36,1)`,
+  sin rebotes; filas entran con fade + 6 px escalonadas (35 ms, tope 210 ms); esqueleto al cambiar de
+  página; selector Activos/De baja con indicador que se desliza; panel lateral que entra desde la derecha
+  (cerrar más rápido que abrir); fila editada se ilumina al guardar; aviso "Cambios guardados" abajo a la
+  derecha; botones se hunden al presionar. Todo se apaga con `prefers-reduced-motion`.
 - Sin emojis; íconos Lucide.
 
 ## No objetivos
