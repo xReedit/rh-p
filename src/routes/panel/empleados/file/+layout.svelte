@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Ficha del empleado: cabecera con la persona + pestañas Datos / Contratos.
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { ArrowLeft, UserRound, UserRoundPlus, FileText } from '@lucide/svelte';
 	import Avatar from '$root/lib/ui/Avatar.svelte';
@@ -17,7 +17,7 @@
 	);
 
 	// Se pide a la persona una vez por id (Datos la reusa, no vuelve a pedirla).
-	let pedidoPara = '';
+	let pedidoPara: string | null = null;
 	$effect(() => {
 		const actual = id;
 		if (actual === pedidoPara) return;
@@ -40,6 +40,14 @@
 			.finally(() => {
 				if (pedidoPara === actual) ficha.cargando = false;
 			});
+	});
+
+	// ficha vive en un modulo: al salir se limpia para que la proxima ficha
+	// (o "Nuevo empleado") no arranque con la persona anterior ni con datos viejos.
+	onDestroy(() => {
+		ficha.persona = null;
+		ficha.error = '';
+		ficha.cargando = false;
 	});
 </script>
 

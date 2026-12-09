@@ -81,3 +81,26 @@ describe('ficha: pantallas en el kit', () => {
 		expect(s).toContain("'/panel/empleados/file'");
 	});
 });
+
+// Revision: ficha es estado de modulo. Sin limpiarlo al salir, "Nuevo empleado"
+// abria con los datos de la persona anterior y al guardar la duplicaba.
+describe('ficha: se limpia al salir y no se reusa vieja', () => {
+	const s = readFileSync(join(__dirname, '+layout.svelte'), 'utf-8');
+	it('onDestroy limpia ficha.persona', () => {
+		const od = s.slice(s.indexOf('onDestroy('));
+		expect(s).toContain('onDestroy(');
+		expect(od.slice(0, 200)).toContain('ficha.persona = null');
+	});
+	it('la primera vez siempre pide (pedidoPara arranca en null)', () => {
+		expect(s).toMatch(/let pedidoPara: string \| null = null/);
+	});
+});
+
+// Revision: si el POST salio bien pero fallo la recarga, decia "no se pudo
+// guardar" y seguia en "Crear contrato": otro clic duplicaba el contrato.
+describe('contratos: guardar y recargar son pasos separados', () => {
+	const s = readFileSync(join(__dirname, 'contratos/+page.svelte'), 'utf-8');
+	it('la recarga tiene su propio aviso', () => {
+		expect(s).toContain('Guardado, pero no se pudo actualizar la lista');
+	});
+});

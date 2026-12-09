@@ -137,11 +137,17 @@
 				: await putData('colaborador-contrato', `update/${contrato.idcolaborador_contrato}`,
 					{ contrato: { ...contrato }, detalle: det });
 			if (r?.status !== 200) throw new Error(String(r?.status));
-
 			avisar(esNuevo ? 'Contrato creado' : 'Contrato guardado');
-			await traerContratos(esNuevo ? null : sel);
 		} catch {
 			error = 'No se pudo guardar el contrato. Revisa los datos e inténtalo otra vez.';
+			guardando = false;
+			return;
+		}
+		// Ya se guardo: si falla la recarga se muestra el aviso con Reintentar en vez del formulario (otro "Crear contrato" lo duplicaria).
+		try {
+			await traerContratos(sel === -1 ? null : sel);
+		} catch {
+			errorCarga = 'Guardado, pero no se pudo actualizar la lista. Recarga la página.';
 		} finally {
 			guardando = false;
 		}
