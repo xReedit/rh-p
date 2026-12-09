@@ -15,6 +15,9 @@
     import { goto } from '$app/navigation';
     import { elegirSede } from '$root/services/sede.store';
 
+    /** Sobre fondo blanco (menu lateral del panel) */
+    export let claro = false;
+
     let abierto = false;
 
     /**
@@ -59,7 +62,7 @@
                on:keydown={(e) => { if (e.key === 'Escape') { abierto = false; } }} />
 
 <div class="relative" on:click|stopPropagation on:keydown|stopPropagation role="presentation">
-    <button class="ses-trigger" class:abierto on:click={() => (abierto = !abierto)}
+    <button class="ses-trigger" class:abierto class:claro on:click={() => (abierto = !abierto)}
             aria-expanded={abierto} aria-haspopup="menu" title="Tu sesion">
         <span class="ses-chip">{inicial(usuario)}</span>
         <ChevronDown size={12} class="ses-flecha" />
@@ -100,6 +103,9 @@
     }
     .ses-trigger:hover,
     .ses-trigger.abierto { background: rgba(255, 255, 255, 0.16); }
+    .ses-trigger.claro { min-height: 40px; box-shadow: none; background: transparent; color: #374151; }
+    .ses-trigger.claro:hover,
+    .ses-trigger.claro.abierto { background: #F3F4F6; }
 
     .ses-chip {
         display: inline-flex;

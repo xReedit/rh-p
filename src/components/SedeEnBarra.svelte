@@ -17,6 +17,9 @@
     import { getData } from '$root/services/httpClient.services';
     import { sedeActiva, elegirSede, iniciarSede } from '$root/services/sede.store';
 
+    /** Sobre fondo blanco (menu lateral del panel) en vez de la barra oscura */
+    export let claro = false;
+
     let sedes: any[] = [];
     let abierto = false;
     let listo = false;
@@ -71,7 +74,7 @@
     <div class="relative" on:click|stopPropagation on:keydown|stopPropagation role="presentation">
 
         {#if sedes.length > 1}
-            <button class="sede-trigger" class:abierto on:click={() => (abierto = !abierto)}
+            <button class="sede-trigger" class:abierto class:claro on:click={() => (abierto = !abierto)}
                     aria-expanded={abierto} aria-haspopup="listbox">
                 <span class="sede-chip">{inicial(actual?.nombre)}</span>
                 <span class="sede-nombre">{actual?.nombre || 'Elegir local'}</span>
@@ -80,7 +83,7 @@
         {:else}
             <!-- Un solo local: se muestra, pero no invita a tocar algo que no
                  tiene alternativas. -->
-            <div class="sede-trigger sede-fijo">
+            <div class="sede-trigger sede-fijo" class:claro>
                 <span class="sede-chip">{inicial(actual?.nombre)}</span>
                 <span class="sede-nombre">{actual?.nombre || ''}</span>
             </div>
@@ -137,6 +140,24 @@
     }
     .sede-trigger:hover,
     .sede-trigger.abierto { background: rgba(255, 255, 255, 0.16); }
+    /* Variante del menu lateral claro: ocupa el ancho y va con borde */
+    .sede-trigger.claro {
+        width: 100%;
+        max-width: none;
+        min-height: 44px;
+        padding: 6px 10px 6px 6px;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        box-shadow: none;
+        background: #F9FAFB;
+        color: #111827;
+        font-size: 14px;
+    }
+    .sede-trigger.claro:hover,
+    .sede-trigger.claro.abierto { background: #F3F4F6; }
+    .sede-fijo.claro { background: #F9FAFB; }
+    .sede-trigger.claro .sede-chip { width: 1.75rem; height: 1.75rem; border-radius: 8px; background: var(--acento); }
+    .sede-trigger.claro :global(.sede-flecha) { margin-left: auto; }
 
     /* Sin alternativas no se comporta como boton */
     .sede-fijo { cursor: default; background: rgba(255, 255, 255, 0.06); }
@@ -249,6 +270,8 @@
         /* En celular el nombre se esconde: quedan el cuadrito y la flecha, que
            alcanzan para saber donde estas sin comerse la barra. */
         .sede-nombre { display: none; }
+        /* En el menu lateral hay lugar: el nombre se queda */
+        .sede-trigger.claro .sede-nombre { display: inline; }
         .sede-trigger { max-width: none; }
         .sede-menu { width: 15rem; }
     }
