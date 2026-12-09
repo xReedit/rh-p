@@ -1,187 +1,122 @@
 <script lang="ts">
-    import { Save } from '@lucide/svelte';
-  import Button from '$root/components/Button.svelte'
-  import { goto } from "$app/navigation";   
-  import { postData, getData, putData, postDataJSON } from '$root/services/httpClient.services'
-  import { convertValuesUpperCase } from '$root/services/utils';
-  import { fly } from 'svelte/transition'
-	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import { showToastSwal } from '$root/services/mi.swal';
-  import {IdColaboradorEdit} from '$root/Store';
+	// Datos personales del empleado (diseño A). La persona la trae el marco (ficha.persona).
+	import { Save } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import Button from '$root/lib/ui/Button.svelte';
+	import Field from '$root/lib/ui/Field.svelte';
+	import Seccion from '$root/lib/ui/Seccion.svelte';
+	import { avisar } from '$root/lib/ui/toast.svelte';
+	import { postDataJSON, putData } from '$root/services/httpClient.services';
+	import { ficha } from '../ficha.svelte';
+	import { payloadDatos, aFechaInput } from '../ficha';
 
-  let _loaderStatus = 0
-  let id = null;
-  let isNewRegister = true;
-  let data= {
-        "idcolaborador": "",
-        "idorg": '',
-        "idsede": '',
-        "nombres": "",
-        "dni": '',
-        "sexo": '',
-        "correo": '',
-        "direccion": '',
-        "telefono": '',
-        "profesion":'',
-        "cuenta": '',
-        "f_nac": '',
-        "f_ingreso":'',
-        "estado":0,
-        "nom_banco": '',
-        "ciudad": '',
-        "provincia": '',
-        "apellidos":''
-    }    
-  
+	const VACIO = {
+		nombres: '', apellidos: '', dni: '', telefono: '', sexo: '', profesion: '', f_nac: '',
+		direccion: '', ciudad: '', provincia: '', cuenta: '', nom_banco: '', f_ingreso: '', correo: ''
+	};
 
-  onMount(async () => {           
-    id = $page.url.searchParams.get('id') 
-    setStorageIdColaborardor()
-    if (id){
-      const _data = await getData('colaborador',`byId/${id}`) 
-      data = _data ? _data[0] : data
-      isNewRegister = false
-    }
-  })  
-  
-  
-  const handleSubmit = async (event: Event) => {
-    event.preventDefault();    
-    const form = event.target as HTMLFormElement
-    const formData = new FormData(form)
-    let _payload = convertValuesUpperCase(Object.fromEntries(formData))      
-    
-    
-    
-    _loaderStatus = 1
+	const id = $derived(page.url.searchParams.get('id') || '');
+	let form = $state<Record<string, string>>({ ...VACIO });
+	let guardando = $state(false);
+	let error = $state('');
 
-    const rpt = isNewRegister ?
-                    await postDataJSON('colaborador', 'create', _payload)
-                    : await putData('colaborador', `update/${id}`, _payload)
+	// Se llena una vez por persona (no pisa lo que se esta escribiendo).
+	let llenoDe = '';
+	$effect(() => {
+		const p = ficha.persona;
+		const clave = p ? String(p.idcolaborador) : id ? '' : 'nuevo';
+		if (!clave || clave === llenoDe) return;
+		llenoDe = clave;
+		form = p
+			? { ...VACIO, ...Object.fromEntries(Object.keys(VACIO).map((k) => [k, String(p[k] ?? '')])),
+				f_nac: aFechaInput(p.f_nac), f_ingreso: aFechaInput(p.f_ingreso) }
+			: { ...VACIO };
+	});
 
-    if (rpt.status === 200 || rpt.idcolaborador) {            
-      setTimeout(() => {
-            // $page.url.searchParams.set('id',rpt.idcolaborador)            
-            if (rpt.idcolaborador ) {              
-              id = rpt.idcolaborador;
-              setStorageIdColaborardor()
-            }
+	const cargando = $derived(!!id && !ficha.persona);
 
-            _loaderStatus = 2            
-            showToastSwal('success','Se guardo correctamente')   
-            setTimeout(() => {_loaderStatus = 0},1000)
-        }, 1000);
-    } else {
-      console.error(rpt)
-    }
-  };
-
-  function setStorageIdColaborardor() {
-  //   if ( id ){
-  //     setContext('idcolaborador-edit-context', id)
-  // }
-
-    IdColaboradorEdit.set(id)
-    localStorage.setItem('sys::id', id);
-  }
-    
- 
+	async function guardar(e: SubmitEvent) {
+		e.preventDefault();
+		if (guardando) return;
+		guardando = true;
+		error = '';
+		const datos = payloadDatos(form);
+		try {
+			if (id) {
+				const r = await putData('colaborador', `update/${id}`, datos);
+				if (r?.status !== 200) throw new Error(String(r?.status));
+				ficha.persona = { ...ficha.persona, ...datos };
+				avisar('Cambios guardados');
+			} else {
+				const r = await postDataJSON('colaborador', 'create', datos);
+				if (!r?.idcolaborador) throw new Error('sin id');
+				ficha.persona = r;
+				llenoDe = String(r.idcolaborador);
+				avisar('Empleado creado. Ahora agrega su contrato.');
+				await goto(`/panel/empleados/file/contratos?id=${r.idcolaborador}`);
+			}
+		} catch {
+			error = 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.';
+		} finally {
+			guardando = false;
+		}
+	}
 </script>
 
-<div class="m-5" in:fly="{{ x: 200, duration: 200 }}">
-    <form on:submit={handleSubmit}>
-        <div class="grid gap-6 mb-6 md:grid-cols-3 hover:auto-cols-min">
-            <!-- datos generales -->
-            <div class="card-1">
-                <h5 class="title-1">Datos Generales</h5>
+<form class="hoja ui-entra" onsubmit={guardar} aria-busy={cargando}>
+	<fieldset disabled={cargando || guardando}>
+		<Seccion titulo="Datos personales" descripcion="Como figura en su DNI.">
+			<Field label="Nombres"><input class="may" bind:value={form.nombres} required autocomplete="off" /></Field>
+			<Field label="Apellidos"><input class="may" bind:value={form.apellidos} required autocomplete="off" /></Field>
+			<Field label="DNI"><input bind:value={form.dni} required inputmode="numeric" autocomplete="off" /></Field>
+			<Field label="Sexo">
+				<select bind:value={form.sexo} required>
+					<option value="">Elegir</option>
+					<option value="M">Masculino</option>
+					<option value="F">Femenino</option>
+				</select>
+			</Field>
+			<Field label="Fecha de nacimiento"><input type="date" bind:value={form.f_nac} required /></Field>
+			<Field label="Profesión u oficio"><input class="may" bind:value={form.profesion} /></Field>
+		</Seccion>
 
-                <label>
-                  Nombres:
-                  <input class="uppercase" type="text" name="nombres" bind:value={data.nombres} required />
-                </label>
-                
-                <label>
-                  Apellidos:
-                  <input class="uppercase" type="text" name="apellidos" bind:value={data.apellidos} required />
-                </label>
+		<Seccion titulo="Contacto" descripcion="Para ubicarlo si hace falta.">
+			<Field label="Teléfono"><input type="tel" bind:value={form.telefono} /></Field>
+			<Field label="Correo"><input bind:value={form.correo} inputmode="email" autocomplete="off" /></Field>
+			<Field label="Dirección"><input class="may" bind:value={form.direccion} required /></Field>
+			<Field label="Ciudad"><input class="may" bind:value={form.ciudad} required /></Field>
+			<Field label="Provincia"><input class="may" bind:value={form.provincia} /></Field>
+		</Seccion>
 
-                <label>
-                  DNI:
-                  <input class="uppercase" type="text" name="dni" bind:value={data.dni} required />
-                </label>
-                
-                <label>
-                  Teléfono:
-                  <input class="uppercase" type="text" name="telefono" bind:value={data.telefono}/>
-                </label>
-                
-                
-                <label>
-                  Sexo:
-                  <select name="sexo" required bind:value={data.sexo}>
-                    <option value="">--Escoge--</option>
-                    <option value="M">Masculino</option>
-                    <option value="F">Femenino</option>          
-                  </select>
-                </label>
+		<Seccion titulo="Ingreso y pago" descripcion="Desde cuándo trabaja y dónde se le deposita.">
+			<Field label="Empezó a trabajar el"><input type="date" bind:value={form.f_ingreso} required /></Field>
+			<Field label="Banco"><input class="may" bind:value={form.nom_banco} /></Field>
+			<Field label="Número de cuenta"><input bind:value={form.cuenta} inputmode="numeric" /></Field>
+		</Seccion>
+	</fieldset>
 
-                <label>
-                  Profesión:
-                  <input class="uppercase" type="text" name="profesion" bind:value={data.profesion}/>
-                </label>
-                
-                <br>
-                <label>
-                  Fecha de Nacimiento:
-                  <input name="f_nac" type="date" required bind:value={data.f_nac} />
-                </label>
-            </div>
+	<footer class="pie">
+		{#if error}<p class="err" role="alert">{error}</p>{/if}
+		<Button type="submit" variante="primario" icon={Save} cargando={guardando} disabled={cargando}>
+			{id ? 'Guardar cambios' : 'Crear empleado'}
+		</Button>
+	</footer>
+</form>
 
-            <!-- datos adicionales -->
-            <div class="card-1">
-                <h5 class="title-1">Direccion</h5>
-                <label>
-                  Direccion:
-                  <input class="uppercase" name="direccion" type="text" bind:value={data.direccion} required/>
-                </label>
-
-                <label>
-                  Ciudad:
-                  <input class="uppercase" name="ciudad" bind:value={data.ciudad} type="text" required/>
-                </label>
-
-                <label>
-                  Provincia:
-                  <input class="uppercase" name="provincia" bind:value={data.provincia} type="text"/>
-                </label>
-            </div>
-
-            <!-- cuenta bancaria -->
-            <div class="card-1">
-                <h5 class="title-1">Cuenta Bancaria</h5>
-                <label>
-                  Numero de cuenta:
-                  <input type="text" name="cuenta" bind:value={data.cuenta}/>
-                </label>
-
-                <label>
-                  Entidad Bancaria:
-                  <input class="uppercase" type="text" name="nom_banco" bind:value={data.nom_banco}/>
-                </label>
-                
-                <label>
-                  <span class="badge primary">Fecha en que comienza a trabajar:</span>
-                  <input name="f_nac" type="date" required bind:value={data.f_ingreso} />
-                </label>
-            </div>
-
-            <div hidden=true>
-                <input type="text" name="correo" bind:value={data.correo}/>
-                <input type="text" name="f_ingreso" bind:value={data.f_ingreso}/>
-            </div>
-        </div>
-      
-      <Button icon={Save} color="primary" loader={_loaderStatus} on:click={() => handleSubmit}>Guardar</Button>      
-    </form>
-</div>
+<style>
+	.hoja { padding: 4px 28px 0; border: 1px solid #E5E7EB; border-radius: 14px; background: #fff; }
+	fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+	fieldset:disabled { opacity: .6; transition: opacity var(--t-medio) var(--ease); }
+	.may { text-transform: uppercase; }
+	.pie {
+		position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+		margin: 0 -28px; padding: 14px 28px; border-top: 1px solid #EEF0F3; border-radius: 0 0 14px 14px;
+		background: #fff; box-shadow: 0 -10px 18px -16px rgb(17 24 39 / .35);
+	}
+	.err { margin: 0 auto 0 0; font-size: 14px; color: #B91C1C; animation: ui-entra var(--t-medio) var(--ease) both; }
+	@media (max-width: 767px) {
+		.hoja { padding: 0 16px; }
+		.pie { margin: 0 -16px; padding: 12px 16px; }
+	}
+</style>

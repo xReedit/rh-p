@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { diasDeTexto, diasATexto, payloadDatos, payloadContratoNuevo, aFechaInput } from './ficha';
+
+describe('ficha: dias de trabajo', () => {
+	it('lee "1,3," y vacio', () => {
+		expect(diasDeTexto('1,3,')).toEqual([1, 3]);
+		expect(diasDeTexto('')).toEqual([]);
+		expect(diasDeTexto(null)).toEqual([]);
+	});
+	it('guarda ordenado y con la coma final de siempre', () => {
+		expect(diasATexto([5, 1])).toBe('1,5,');
+		expect(diasATexto([])).toBe('');
+	});
+});
+
+describe('ficha: datos personales', () => {
+	const data = {
+		idcolaborador: 3, idsede: 4, nombres: ' ana ', apellidos: 'paz', dni: '123', telefono: null,
+		sexo: 'F', profesion: undefined, f_nac: '1990-05-02', direccion: 'jr x', ciudad: 'moyobamba',
+		provincia: '', cuenta: '0011', nom_banco: 'bcp', f_ingreso: '2023-03-15', correo: 'Ana@Mail.pe', estado: 0
+	};
+	it('fecha de nacimiento y de ingreso no se cruzan (antes f_ingreso pisaba f_nac)', () => {
+		const p = payloadDatos(data);
+		expect(p.f_nac).toBe('1990-05-02');
+		expect(p.f_ingreso).toBe('2023-03-15');
+	});
+	it('solo campos de la ficha, en mayusculas salvo el correo; nulos a vacio', () => {
+		const p = payloadDatos(data);
+		expect(p).not.toHaveProperty('idsede');
+		expect(p).not.toHaveProperty('idcolaborador');
+		expect(p).not.toHaveProperty('estado');
+		expect(p.nombres).toBe('ANA');
+		expect(p.correo).toBe('Ana@Mail.pe');
+		expect(p.telefono).toBe('');
+		expect(p.profesion).toBe('');
+	});
+});
+
+describe('ficha: contrato nuevo', () => {
+	it('los dias elegidos ganan al "8" del borrador y no van ids viejos', () => {
+		const p = payloadContratoNuevo(
+			{ idcolaborador_contrato: 9, idcolaborador_contrato_detalle: 7, dias: '8', horas: '8', idsede_trabajo: 4 },
+			'2026-01-02', '15', '1,2,'
+		);
+		expect(p.dias).toBe('1,2,');
+		expect(p.fecha_empieza).toBe('2026-01-02');
+		expect(p.idcolaborador).toBe('15');
+		expect(p).not.toHaveProperty('idcolaborador_contrato');
+		expect(p).not.toHaveProperty('idcolaborador_contrato_detalle');
+	});
+});
+
+describe('ficha: fechas para <input type=date>', () => {
+	it('acepta ISO y fechas ya cortas', () => {
+		expect(aFechaInput('2023-03-15T00:00:00.000Z')).toBe('2023-03-15');
+		expect(aFechaInput('2023-03-15')).toBe('2023-03-15');
+		expect(aFechaInput(null)).toBe('');
+	});
+});
+
+describe('ficha: pantallas en el kit', () => {
+	const leer = (p: string) => readFileSync(join(__dirname, p), 'utf-8');
+	it('runes, sin $app/stores, sin on: ni gatillos del DOM', () => {
+		for (const p of ['+layout.svelte', 'datos/+page.svelte', 'contratos/+page.svelte']) {
+			const s = leer(p);
+			expect(s, p).toMatch(/\$(props|state)\(/);
+			expect(s, p).not.toContain('$app/stores');
+			expect(s, p).not.toMatch(/\son:[a-z]+=/);
+			expect(s, p).not.toContain('querySelectorAll');
+		}
+	});
+	it('contratos: sin la imagen de papel ni el "Cargando" de un segundo', () => {
+		const s = leer('contratos/+page.svelte');
+		expect(s).not.toContain('paper1.png');
+		expect(s).not.toContain('Preload');
+	});
+	it('el marco del panel trata la ficha como pantalla del kit', () => {
+		const s = readFileSync(join(__dirname, '../../+layout.svelte'), 'utf-8');
+		expect(s).toContain("'/panel/empleados/file'");
+	});
+});

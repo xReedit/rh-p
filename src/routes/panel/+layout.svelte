@@ -19,8 +19,8 @@
 	// Pantallas ya pasadas al kit: van sobre el fondo gris, sin la tarjeta
 	// blanca. Las demas se ven como siempre hasta que les toque.
 	// ponytail: lista a mano; se borra cuando todas esten migradas.
-	const RUTAS_KIT = ['/panel/empleados/list'];
-	const conKit = $derived(RUTAS_KIT.includes(page.url.pathname));
+	const RUTAS_KIT = ['/panel/empleados/list', '/panel/empleados/file'];
+	const conKit = $derived(RUTAS_KIT.some((r) => page.url.pathname.startsWith(r)));
 
 	onMount(() => {
 		isLogin();

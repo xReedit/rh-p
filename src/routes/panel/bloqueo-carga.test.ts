@@ -26,7 +26,7 @@ describe('botones que escriben se bloquean mientras carga', () => {
     });
 
     it('Guardar contrato', () => {
-        expect(botonCon(leer('empleados/file/contratos/+page.svelte'), '>Guardar</Button>')).toContain('disabled={isPreloadShow}');
+        expect(botonCon(leer('empleados/file/contratos/+page.svelte'), "{sel === -1 ? 'Crear contrato'")).toContain('disabled={cargando}');
     });
 
     it('Calcular (asistencia -> planilla)', () => {

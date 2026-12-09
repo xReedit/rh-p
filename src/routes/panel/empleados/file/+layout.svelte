@@ -1,84 +1,126 @@
 <script lang="ts">
-    import { ArrowLeft } from '@lucide/svelte';
-	import { page } from "$app/stores";
-	import { onMount } from "svelte";    
-    import { goto } from '$app/navigation';
-    import {IdColaboradorEdit} from '$root/Store';
+	// Ficha del empleado: cabecera con la persona + pestañas Datos / Contratos.
+	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { ArrowLeft, UserRound, UserRoundPlus, FileText } from '@lucide/svelte';
+	import Avatar from '$root/lib/ui/Avatar.svelte';
+	import Badge from '$root/lib/ui/Badge.svelte';
+	import { getData } from '$root/services/httpClient.services';
+	import { ficha } from './ficha.svelte';
 
-    let idColaborador: any;
-    let _urlWithId = ''
-    let urlDatos = ''
-    let urlContratos = ''    
-    
-    
-    onMount(async () => {
-        idColaborador = $page.url.searchParams.get('id')         
-        _urlWithId = idColaborador ? `?id=${idColaborador}` : ''   
+	let { children } = $props();
 
-        IdColaboradorEdit.subscribe((id) => {    
-            // dataTitle = titleModal[id - 1]
-            idColaborador = id;
-        })
-        
-        console.log('idColaborador', idColaborador);
+	const id = $derived(page.url.searchParams.get('id') || '');
+	const enContratos = $derived(page.url.pathname.endsWith('/contratos'));
+	const nombre = $derived(
+		ficha.persona ? `${ficha.persona.nombres ?? ''} ${ficha.persona.apellidos ?? ''}`.trim() : ''
+	);
 
-        urlDatos = `./datos${_urlWithId}`
-        urlContratos = `./contratos${_urlWithId}`
-    })
-
-    const activeTab = (event: Event) => {        
-        const listElements = event.target.parentNode.parentNode.querySelectorAll('a')        
-        listElements.forEach(e => e.classList.remove('active'));
-        event.target.classList.add('active');        
-    }
-
-    function goContratos() {
-        if ( idColaborador === null ) {
-            return
-        }
-        goto(urlContratos)
-    }
+	// Se pide a la persona una vez por id (Datos la reusa, no vuelve a pedirla).
+	let pedidoPara = '';
+	$effect(() => {
+		const actual = id;
+		if (actual === pedidoPara) return;
+		pedidoPara = actual;
+		ficha.error = '';
+		// Recien creada en Datos: ya esta, no hace falta pedirla.
+		if (actual && String(untrack(() => ficha.persona?.idcolaborador)) === actual) return;
+		ficha.persona = null;
+		if (!actual) return;
+		ficha.cargando = true;
+		getData('colaborador', `byId/${actual}`)
+			.then((r) => {
+				if (pedidoPara !== actual) return;
+				ficha.persona = Array.isArray(r) && r[0] ? r[0] : null;
+				if (!ficha.persona) ficha.error = 'No encontramos a esta persona. Vuelve a la lista y ábrela otra vez.';
+			})
+			.catch(() => {
+				if (pedidoPara === actual) ficha.error = 'No se pudo cargar la ficha. Revisa tu conexión y recarga la página.';
+			})
+			.finally(() => {
+				if (pedidoPara === actual) ficha.cargando = false;
+			});
+	});
 </script>
 
-<div class="m-5">
-    <div class="tabs-group flex justify-between items-center">        
-        <ul>
-            <li>                
-                <a href={urlDatos}
-                    class="active"              
-                    aria-selected="true"
-                    on:click={activeTab}
-                    >
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-3a2 2 0 11-4 0 2 2 0 014 0zm-2 4a5 5 0 00-4.546 2.916A5.986 5.986 0 0010 16a5.986 5.986 0 004.546-2.084A5 5 0 0010 11z" clip-rule="evenodd"></path></svg>Datos
-                </a>
-            </li>
-            <li>
-                <a href='#' on:click={goContratos}>
-                    <div class="flex">
-                        <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path></svg>Contratos
-                    </div>
-                </a>
-            </li>
-            <!-- <li>
-                <a href="#" on:click={activeTab}>
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M5 4a1 1 0 00-2 0v7.268a2 2 0 000 3.464V16a1 1 0 102 0v-1.268a2 2 0 000-3.464V4zM11 4a1 1 0 10-2 0v1.268a2 2 0 000 3.464V16a1 1 0 102 0V8.732a2 2 0 000-3.464V4zM16 3a1 1 0 011 1v7.268a2 2 0 010 3.464V16a1 1 0 11-2 0v-1.268a2 2 0 010-3.464V4a1 1 0 011-1z"></path></svg>Settings
-                </a>
-            </li>
-            <li>
-                <a href="#" on:click={activeTab}>
-                    <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path></svg>Contacts
-                </a>
-            </li>             -->
-        </ul>
+<div class="ficha">
+	<a class="volver" href="/panel/empleados/list"><ArrowLeft size={16} aria-hidden="true" /> Empleados</a>
 
-        <div>
-            <a class="btn btn-secondary" href="../list"><ArrowLeft size={16} class="mr-1" /> Atras</a>
-        </div>
-    </div>
+	<header class="cab">
+		{#if id && !nombre && ficha.cargando}
+			<span class="ui-esqueleto avatar-esq" aria-hidden="true"></span>
+			<div><span class="ui-esqueleto linea" aria-hidden="true"></span><span class="sr">Cargando…</span></div>
+		{:else}
+			{#if nombre}<Avatar {nombre} size={52} />{:else}<span class="avatar-nuevo"><UserRoundPlus size={24} aria-hidden="true" /></span>{/if}
+			<div class="ui-aparece">
+				<h1>{nombre || 'Nuevo empleado'}</h1>
+				<p class="sub">
+					{#if ficha.persona}
+						DNI {ficha.persona.dni || '-'}
+						{#if Number(ficha.persona.estado) === 0}<Badge tono="exito">Activo</Badge>{:else}<Badge tono="neutro">De baja</Badge>{/if}
+					{:else}
+						Completa sus datos; después podrás agregar su contrato.
+					{/if}
+				</p>
+			</div>
+		{/if}
+	</header>
 
-    
+	<nav class="pestanas" aria-label="Secciones de la ficha">
+		<div class="pistas">
+		<a href="/panel/empleados/file/datos{id ? `?id=${id}` : ''}" class:on={!enContratos}
+			aria-current={!enContratos ? 'page' : undefined}>
+			<UserRound size={16} aria-hidden="true" /> Datos personales
+		</a>
+		{#if id}
+			<a href="/panel/empleados/file/contratos?id={id}" class:on={enContratos}
+				aria-current={enContratos ? 'page' : undefined}>
+				<FileText size={16} aria-hidden="true" /> Contratos
+			</a>
+		{:else}
+			<span class="off" title="Primero guarda sus datos"><FileText size={16} aria-hidden="true" /> Contratos</span>
+		{/if}
+		<span class="raya" style="transform: translateX({enContratos ? 100 : 0}%)" aria-hidden="true"></span>
+		</div>
+	</nav>
 
-    <div>
-        <slot></slot>        
-    </div>
+	{#if ficha.error}
+		<p class="aviso" role="alert">{ficha.error}</p>
+	{/if}
+
+	{@render children()}
 </div>
+
+<style>
+	.ficha { display: flex; flex-direction: column; }
+	.volver {
+		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+		margin: 0 0 14px; padding: 6px 8px 6px 4px; border-radius: 8px;
+		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
+		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
+	}
+	.volver:hover { color: #111827; background: #EEF0F3; }
+	.cab { display: flex; align-items: center; gap: 16px; min-height: 60px; }
+	h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: #111827; }
+	.sub { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; font-size: 14px; color: #4B5563; }
+	.avatar-nuevo { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--acento-suave); color: var(--acento); }
+	.avatar-esq { width: 52px; height: 52px; border-radius: 50%; }
+	.linea { display: block; width: 220px; height: 22px; border-radius: 6px; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+	.pestanas { margin: 24px 0 20px; border-bottom: 1px solid #E5E7EB; }
+	.pistas { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 380px); }
+	.pestanas a, .off {
+		display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+		min-height: 44px; color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
+		transition: color var(--t-medio) var(--ease);
+	}
+	.pestanas a:hover { color: #111827; }
+	.pestanas a.on { color: var(--acento); font-weight: 600; }
+	.off { color: #9CA3AF; cursor: not-allowed; }
+	.raya {
+		position: absolute; left: 0; bottom: -1px; width: 50%; height: 2px; border-radius: 2px;
+		background: var(--acento); transition: transform var(--t-lento) var(--ease);
+	}
+	.aviso { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: #FEF2F2; color: #991B1B; font-size: 14px; }
+</style>

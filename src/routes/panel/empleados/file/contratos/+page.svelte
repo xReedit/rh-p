@@ -1,440 +1,329 @@
 <script lang="ts">
-    import { Plus, Save } from '@lucide/svelte';
-  import img from '$root/static/images/paper1.png';	
-  import { postData, getData, putData } from '$root/services/httpClient.services'
+	// Contratos del empleado (diseño A): historial arriba, el elegido abajo para editar.
 	import { onMount } from 'svelte';
-	import { getValueToken, verifyLogin } from '$root/services/login.services';
-	import { fly } from 'svelte/transition'
-	import { page } from '$app/stores';
-	import { convertValuesUpperCase } from '$root/services/utils';
-	import Button from '$root/components/Button.svelte';
-	import { showToastSwal } from '$root/services/mi.swal';
+	import { page } from '$app/state';
+	import { Plus, Save } from '@lucide/svelte';
+	import Button from '$root/lib/ui/Button.svelte';
+	import Field from '$root/lib/ui/Field.svelte';
+	import Seccion from '$root/lib/ui/Seccion.svelte';
+	import { avisar } from '$root/lib/ui/toast.svelte';
+	import { getData, postData, putData } from '$root/services/httpClient.services';
+	import { getValueToken } from '$root/services/login.services';
 	import { getSeletecDataValue } from '$root/services/selected.service';
-  import Preload from '$root/components/Preload.svelte';
-	
+	import { diasDeTexto, diasATexto, payloadContratoNuevo, aFechaInput } from '../ficha';
 
-    let dias_semana = [{'id': 1, 'nombre': 'Lunes'},{'id': 2, 'nombre': 'Martes'},{'id': 3, 'nombre': 'Miércoles'},{'id': 4, 'nombre': 'Jueves'},{'id': 5, 'nombre': 'Viernes'},{'id': 6, 'nombre': 'Sábado'},{'id': 7, 'nombre': 'Domingo'}]
-    let hora_periodo = [{'id': 1, 'nombre':'DIA'},{'id': 2, 'nombre':'SEMANA'},{'id': 3, 'nombre':'MES'},{'id': 4, 'nombre':'AÑO'}]    
-    let idOrg;
-    let idSede;
-    let listLocal = []
-    let listRol = []
-    let listAra = []
-    let listTipoContrato = []
-    let listContratos = []
-    let idColaborador;
-    let idContrato;
-    let _loaderStatus = 0
-    let diasTrabaja = '';
-    let isNewRegister = true;
-    let showBtnAdd = false
-    let contratoSelected: any = {};
-    let detalleContratoSelected: any = {};
-    let listapp = []
-    let selectedRol: any = {}
-    let selectedSedeTrabajo = {}
-    let selectedEquipo: any = {}
-    // Texto de Cargo/Equipo (enlazado): se repone al cambiar de contrato
-    let textoRol = ''
-    let textoEquipo = ''
-    let selectedUnidad = {}
-    let isPreloadShow = false;
+	const DIAS = [
+		{ id: 1, corto: 'Lu', nombre: 'Lunes' }, { id: 2, corto: 'Ma', nombre: 'Martes' },
+		{ id: 3, corto: 'Mi', nombre: 'Miércoles' }, { id: 4, corto: 'Ju', nombre: 'Jueves' },
+		{ id: 5, corto: 'Vi', nombre: 'Viernes' }, { id: 6, corto: 'Sá', nombre: 'Sábado' },
+		{ id: 7, corto: 'Do', nombre: 'Domingo' }
+	];
+	const POR = [
+		{ v: 'DIA', t: 'por día' }, { v: 'SEMANA', t: 'por semana' },
+		{ v: 'MES', t: 'por mes' }, { v: 'AÑO', t: 'por año' }
+	];
 
-    /** Se llego aqui sin decir de quien son los contratos. */
-    let sinEmpleado = false;
+	const idColaborador = $derived(page.url.searchParams.get('id') || '');
 
-    onMount(async () => {    
-        isPreloadShow = true;    
-        idOrg = getValueToken('idorg')        
-        idSede = getValueToken('idsede')
-        listLocal = await getData('sede',`byIdorg/${idOrg}`)        
-        listRol = await getData('rol',`byIdsede/${idSede}`)   
-        listAra = await getData('area',`byIdsede/${idSede}`)
-        listTipoContrato = await getData('tipo-contrato','all')
-        await getContratos();             
-        setTimeout(() => {            
-            isPreloadShow = false;
-        }, 1000);
-    })
+	let listLocal = $state<any[]>([]);
+	let listRol = $state<any[]>([]);
+	let listAra = $state<any[]>([]);
+	let listTipoContrato = $state<any[]>([]);
+	let contratos = $state<any[]>([]);
 
-    function checkDiaList() {
-        diasTrabaja='';
-        let listCheckDia = document.querySelectorAll('#checkdia')
-        listCheckDia.forEach((e:HTMLFormElement) => diasTrabaja += e.checked ? `${e.value},` : '');                
-    }
+	/** Indice del contrato abierto; -1 = uno nuevo sin guardar */
+	let sel = $state(0);
+	let contrato = $state<Record<string, any>>({});
+	let detalle = $state<Record<string, any>>({});
+	let dias = $state<number[]>([]);
+	let selectedRol: any = {};
+	let selectedEquipo: any = {};
+	// Texto de Cargo/Equipo (enlazado): se repone al cambiar de contrato
+	let textoRol = $state('');
+	let textoEquipo = $state('');
 
+	let cargando = $state(true);
+	let guardando = $state(false);
+	let error = $state('');
+	let errorCarga = $state('');
+	let miSede = 0;
 
-    async function getContratos() {
-      idColaborador = $page.url.searchParams.get('id') || localStorage.getItem('sys::id');
+	const fechaCorta = (f: string) => {
+		const [a, m, d] = aFechaInput(f).split('-');
+		return d ? `${d}/${m}/${a}` : '-';
+	};
 
-      // Sin empleado no hay nada que traer.
-      //
-      // Esta pantalla se abre desde la ficha de una persona, pero un F5 o un
-      // enlace guardado llegan sin el `id`. Antes se pedia igual
-      // (.../byIdColaborador/null), el servidor devolvia un error, y la
-      // respuesta -- que no es una lista -- reventaba el {#each} y dejaba la
-      // pantalla en blanco sin decir por que.
-      if (!idColaborador || idColaborador === 'null' || idColaborador === 'undefined') {
-        listContratos = [];
-        sinEmpleado = true;
-        // Se apaga el "Cargando" YA, sin esperar el segundo de cortesia: esa
-        // capa cubre toda la pantalla y se come el clic en el enlace que
-        // justamente le estamos ofreciendo.
-        isPreloadShow = false;
-        return;
-      }
+	onMount(() => {
+		miSede = Number(getValueToken('idsede')) || 0;
+		cargar();
+	});
 
-      const rpt = await getData('colaborador-contrato',`byIdColaborador/${idColaborador}`)
+	async function cargar() {
+		if (!idColaborador) { cargando = false; return; }
+		cargando = true;
+		errorCarga = '';
+		try {
+			const idOrg = getValueToken('idorg');
+			[listLocal, listRol, listAra, listTipoContrato] = await Promise.all([
+				getData('sede', `byIdorg/${idOrg}`),
+				getData('rol', `byIdsede/${miSede}`),
+				getData('area', `byIdsede/${miSede}`),
+				getData('tipo-contrato', 'all')
+			]).then((r) => r.map((x) => (Array.isArray(x) ? x : [])));
+			await traerContratos(null);
+		} catch {
+			errorCarga = 'No se pudieron cargar los contratos. Revisa tu conexión.';
+		} finally {
+			cargando = false;
+		}
+	}
 
-      // Si el servidor devolvio cualquier otra cosa, se trata como vacio: mejor
-      // "no hay contratos" que una pantalla rota.
-      listContratos = Array.isArray(rpt) ? rpt : [];
+	/** abrir: indice a dejar abierto; null = el ultimo (el actual) */
+	async function traerContratos(abrir: number | null) {
+		const rpt = await getData('colaborador-contrato', `byIdColaborador/${idColaborador}`);
+		contratos = Array.isArray(rpt) ? rpt : [];
+		if (contratos.length === 0) nuevo();
+		else elegir(abrir ?? contratos.length - 1);
+	}
 
-      if ( listContratos.length === 0 ) {
-        showBtnAdd = false
-        newContrato();
-      } else {        
-        contratoSelected  = listContratos[listContratos.length-1];
-        contratoSelected.activo = '1'
-        loadContratoSelected(contratoSelected);
-      }
+	function elegir(i: number) {
+		const { colaborador_contrato_detalle, ...c } = contratos[i];
+		sel = i;
+		error = '';
+		contrato = { ...c, fecha_empieza: aFechaInput(c.fecha_empieza) };
+		detalle = { ...(colaborador_contrato_detalle?.[0] ?? {}) };
+		dias = diasDeTexto(detalle.dias);
+		selectedRol = listRol.filter((x) => x.idrrhh_rol === detalle.idrrhh_rol)[0] || {};
+		selectedEquipo = listAra.filter(x => x.idarea === detalle.idarea)[0] || {};
+		textoRol = selectedRol?.descripcion || '';
+		textoEquipo = selectedEquipo?.descripcion || '';
+	}
 
-      
-    }
+	/** Contrato nuevo: arranca con las condiciones del actual (lo comun es renovar), sin fecha. */
+	function nuevo() {
+		const base = contratos.length ? contratos[contratos.length - 1].colaborador_contrato_detalle?.[0] : null;
+		sel = -1;
+		error = '';
+		contrato = { fecha_empieza: '' };
+		detalle = base
+			? { ...base }
+			: { idsede_trabajo: miSede || null, idrrhh_rol: null, horas: '8', unidad_horas: 'DIA', dias: '',
+				unidad_remuneracion: 'MENSUAL', importe: '', estado: '0', idarea: null, idtipo_contrato: null };
+		dias = diasDeTexto(detalle.dias);
+		textoRol = listRol.find((x) => x.idrrhh_rol === detalle.idrrhh_rol)?.descripcion || '';
+		textoEquipo = listAra.find((x) => x.idarea === detalle.idarea)?.descripcion || '';
+	}
 
-    function loadContratoSelected(item) {   
-      
-      listContratos.map(c => {
-        // c.activo = 0
-        c.selected = false
-      })
+	const alternarDia = (d: number) => (dias = dias.includes(d) ? dias.filter((x) => x !== d) : [...dias, d]);
 
-      listContratos = listContratos;
+	async function guardar(e: SubmitEvent) {
+		e.preventDefault();
+		if (guardando) return;
+		guardando = true;
+		error = '';
+		try {
+			// Cargo y Equipo: si lo escrito no existe, se crea
+			const equipo = await getSeletecDataValue(listAra, textoEquipo, 'area', 'create');
+			const rol = await getSeletecDataValue(listRol, textoRol, 'rol', 'create');
+			if (!equipo?.idarea || !rol?.idrrhh_rol) throw new Error('combo');
+			if (!listAra.some((x) => x.idarea === equipo.idarea)) listAra = [...listAra, equipo];
+			if (!listRol.some((x) => x.idrrhh_rol === rol.idrrhh_rol)) listRol = [...listRol, rol];
 
-      contratoSelected = item;
-      contratoSelected.selected = true;
-      detalleContratoSelected = contratoSelected.colaborador_contrato_detalle ? contratoSelected.colaborador_contrato_detalle[0] : detalleContratoSelected      
-      // contratoSelected.activo = 1;
-      showBtnAdd = true
-      idContrato = contratoSelected.idcolaborador_contrato
+			const det = { ...detalle, idarea: equipo.idarea, idrrhh_rol: rol.idrrhh_rol, dias: diasATexto(dias) };
+			const esNuevo = sel === -1;
+			const r = esNuevo
+				? await postData('colaborador-contrato', 'create',
+					payloadContratoNuevo(det, contrato.fecha_empieza, idColaborador, det.dias))
+				: await putData('colaborador-contrato', `update/${contrato.idcolaborador_contrato}`,
+					{ contrato: { ...contrato }, detalle: det });
+			if (r?.status !== 200) throw new Error(String(r?.status));
 
-      checkDias();            
-      isNewRegister = false
-            
-      selectedRol = listRol.filter(x => x.idrrhh_rol === detalleContratoSelected.idrrhh_rol)[0] || {}
-      // selectedSedeTrabajo = listLocal.filter(x => x.idsede === detalleContratoSelected.idsede_trabajo)[0] || {}      
-      selectedEquipo = listAra.filter(x => x.idarea === detalleContratoSelected.idarea)[0] || {}      
-      textoRol = selectedRol?.descripcion || ''
-      textoEquipo = selectedEquipo?.descripcion || ''
-      
-    }
-
-    function checkDias() {
-      // dias      
-      let listCheckDia = document.querySelectorAll('#checkdia')
-      listCheckDia.forEach((e:HTMLFormElement) => e.checked = false)
-      
-      if ( !detalleContratoSelected ) {
-        listCheckDia.forEach((e:HTMLFormElement) => { e.checked = false } )
-        return
-      }
-
-      const listDias = detalleContratoSelected.dias.split(',')
-      listDias.forEach(idDia => {        
-        listCheckDia.forEach((e:HTMLFormElement) => {          
-          if (!e.checked) {
-            e.checked = e.value.toString() == idDia.toString()
-          }
-        } ); 
-      });
-    }
-
-    function newContrato(){
-      const newContrato = {
-        fecha_registro: new Date().toLocaleDateString(),
-        activo: '1',
-        selected: true
-      }
-
-      contratoSelected = {
-        "idcolaborador_contrato": null,
-        "idcolaborador": null,
-        "fecha_registro": "",
-        "fecha_empieza": "",
-        "estado": "0",
-        "activo": 1,
-        "idorg": null
-      }
-      detalleContratoSelected = {
-        "idcolaborador_contrato_detalle": null,
-        "idcolaborador_contrato": null,
-        "idsede_trabajo": null,
-        "idrrhh_rol": null,
-        "horas": "8",
-        "unidad_horas": "DIA",
-        "dias": "8",
-        "unidad_remuneracion": "SEMANAL",
-        "importe": "",
-        "estado": "0",
-        "idarea": null,
-        "idtipo_contrato": null
-    }
-
-      listContratos.map(c => {
-        c.activo = '0'
-        c.selected = false
-      })
-
-      checkDias();
-
-      listContratos = [...listContratos, newContrato]            
-    }    
-
-    function addNewContrato(){      
-      newContrato();
-      isNewRegister = true
-    }
-
-    const handleSubmit = async (event: Event) => {
-        event.preventDefault();   
-        const form = event.target as HTMLFormElement
-        const formData = new FormData(form)
-        let _payload = convertValuesUpperCase(Object.fromEntries(formData))        
-        
-        
-
-        _loaderStatus = 1
-
-        // COMBOS
-        let _value = textoEquipo
-        const _rptEquipo = await getSeletecDataValue(listAra,_value,'area', 'create')        
-        selectedEquipo = _rptEquipo;
-        textoEquipo = _rptEquipo?.descripcion || textoEquipo
-        detalleContratoSelected.idarea = _rptEquipo.idarea
-
-        _value = textoRol
-        const _rptRol = await getSeletecDataValue(listRol,_value,'rol', 'create')        
-        selectedRol = _rptRol;
-        textoRol = _rptRol?.descripcion || textoRol
-        detalleContratoSelected.idrrhh_rol = _rptRol.idrrhh_rol
-
-        checkDiaList();
-        ///
-
-        // update
-        if ( !isNewRegister ) {
-          let _contrato = {...contratoSelected}
-          delete _contrato.colaborador_contrato_detalle
-          delete _contrato.selected
-
-          detalleContratoSelected.dias = diasTrabaja
-
-          _payload = {
-            contrato: _contrato,
-            detalle: detalleContratoSelected
-          }
-        } else {
-          // si es nuevo
-
-          delete detalleContratoSelected.idcolaborador_contrato
-          delete detalleContratoSelected.idcolaborador_contrato_detalle
-
-          _payload = {..._payload,
-                    idcolaborador: idColaborador,
-                    dias: diasTrabaja,
-                    ...detalleContratoSelected
-                  }
-          
-        }
-
-        const rpt = isNewRegister ?
-                    await postData('colaborador-contrato', 'create', _payload)
-                    : await putData('colaborador-contrato', `update/${idContrato}`, _payload)
-
-        if (rpt.status === 200) {            
-          setTimeout(() => {
-                _loaderStatus = 2            
-                showToastSwal('success','Se guardo correctamente')   
-                setTimeout(() => {_loaderStatus = 0},1000)
-            }, 1000);
-        } else {
-          _loaderStatus = 0
-          console.error(rpt)
-        }
-
-        
-      }
-
-
+			avisar(esNuevo ? 'Contrato creado' : 'Contrato guardado');
+			await traerContratos(esNuevo ? null : sel);
+		} catch {
+			error = 'No se pudo guardar el contrato. Revisa los datos e inténtalo otra vez.';
+		} finally {
+			guardando = false;
+		}
+	}
 </script>
 
-<div class="m-5" in:fly="{{ x: 200, duration: 200 }}">
-    <Preload isLoading = {isPreloadShow}/>
+{#if !idColaborador}
+	<p class="vacio">
+		Falta elegir de quién son los contratos. <a href="/panel/empleados/list">Ir a la lista de empleados</a>
+	</p>
+{:else if errorCarga}
+	<div class="vacio" role="alert">
+		<p>{errorCarga}</p>
+		<Button onclick={cargar}>Reintentar</Button>
+	</div>
+{:else}
+	<div class="historial" aria-label="Contratos de esta persona" aria-busy={cargando}>
+		{#if cargando}
+			{#each [0, 1] as i (i)}<span class="ui-esqueleto tarjeta-esq" aria-hidden="true"></span>{/each}
+		{:else}
+			{#each contratos as c, i (c.idcolaborador_contrato)}
+				<button type="button" class="contrato ui-entra" class:on={sel === i} aria-pressed={sel === i}
+					style="animation-delay: {Math.min(i * 40, 200)}ms" onclick={() => elegir(i)}>
+					<span class="num">Contrato {i + 1}{#if i === contratos.length - 1}<span class="actual">Actual</span>{/if}</span>
+					<span class="desde">Desde {fechaCorta(c.fecha_empieza)}</span>
+				</button>
+			{/each}
+			{#if sel === -1}
+				<span class="contrato on borrador ui-entra">
+					<span class="num">Contrato {contratos.length + 1}</span>
+					<span class="desde">Nuevo, sin guardar</span>
+				</span>
+			{:else}
+				<Button icon={Plus} variante="fantasma" onclick={nuevo}>Nuevo contrato</Button>
+			{/if}
+		{/if}
+	</div>
 
-    {#if sinEmpleado}
-        <!-- Se dice que falta y se ofrece el camino, en vez de dejar la
-             pantalla vacia y que la persona crea que se rompio. -->
-        <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <b>Falta elegir de quien son los contratos.</b>
-            <p class="mt-1 text-xs">
-                Esta pantalla se abre desde la ficha de un empleado.
-                <a class="font-semibold underline" href="/panel/empleados/list">Ir a la lista de empleados</a>
-            </p>
-        </div>
-    {:else}
-    
-    <!-- lista de contratos -->
-    <div class="flex items-center">
-      {#each listContratos as item }
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <div class="div-contract {item.activo == '0' ? 'desactivated' : ''} {item.selected ? 'selected' : ''}" on:click={() => loadContratoSelected(item)}>
-            <p class="date-title">{item.fecha_registro}</p>
-            <img src={img} alt="">
-            <p class="date-title now-market" hidden={item.activo == 0}>Actual</p>
-        </div>      
-      {/each}
+	{#key sel}
+		<form class="hoja ui-aparece" onsubmit={guardar}>
+			<fieldset disabled={cargando || guardando}>
+				<Seccion titulo="Puesto" descripcion="Dónde trabaja y qué hace. Si el cargo o el equipo no existe, se crea al guardar.">
+					<Field label="Lugar de trabajo">
+						<select bind:value={detalle.idsede_trabajo} required>
+							{#each listLocal as local (local.idsede)}
+								<option value={local.idsede}>{local.nombre} - {local.ciudad}</option>
+							{/each}
+						</select>
+					</Field>
+					<Field label="Cargo">
+						<input id="comboRol" list="lista-roles" bind:value={textoRol} required autocomplete="off"
+							class="may" placeholder="Elegir o escribir uno nuevo" />
+					</Field>
+					<Field label="Equipo">
+						<input id="comboEquipo" list="lista-equipos" bind:value={textoEquipo} required autocomplete="off"
+							class="may" placeholder="Elegir o escribir uno nuevo" />
+					</Field>
+					<Field label="Fecha de inicio"><input type="date" bind:value={contrato.fecha_empieza} required /></Field>
+				</Seccion>
 
-      <button hidden={!showBtnAdd} class="btn btn-primary" on:click={() => addNewContrato()}> <Plus size={16} /></button>
-    </div>
-    
-    <br>
-    <hr>
-    <!-- detalle -->
-    <div class="mt-5">        
-    <form on:submit={handleSubmit}>
-        <div class="grid gap-6 mb-6 md:grid-cols-3 hover:auto-cols-min">
-            <!-- datos generales -->
-            <div class="card-1">
-                <h5 class="title-1">Información Básica</h5>
+				<Seccion titulo="Jornada" descripcion="Las horas y los días que le tocan. Asistencia usa estos días.">
+					<Field label="Tipo de contrato">
+						<select bind:value={detalle.idtipo_contrato} required>
+							<option value={null} disabled>Elegir</option>
+							{#each listTipoContrato as t (t.idtipo_contrato)}
+								<option value={t.idtipo_contrato}>{t.descripcion}</option>
+							{/each}
+						</select>
+					</Field>
+					<div class="horas">
+						<Field label="Horas"><input bind:value={detalle.horas} required inputmode="numeric" /></Field>
+						<Field label="Cada">
+							<select bind:value={detalle.unidad_horas} required>
+								{#each POR as p (p.v)}<option value={p.v}>{p.t}</option>{/each}
+							</select>
+						</Field>
+					</div>
+					<div class="dias" role="group" aria-label="Días de trabajo">
+						<span class="etq">Días de trabajo</span>
+						<div class="chips">
+							{#each DIAS as d (d.id)}
+								<button type="button" class="chip" class:on={dias.includes(d.id)} aria-pressed={dias.includes(d.id)}
+									title={d.nombre} aria-label={d.nombre} onclick={() => alternarDia(d.id)}>{d.corto}</button>
+							{/each}
+						</div>
+					</div>
+				</Seccion>
 
-                <label>
-                  Lugar de trabajo:
-                  <select name="idsede_trabajo" bind:value={detalleContratoSelected.idsede_trabajo} required>
-                    {#each listLocal as local}
-                        <option value="{local.idsede}">
-                            {local.nombre} - {local.ciudad}                            
-                        </option>
-                    {/each}
-                  </select>
-                </label>      
+				<Seccion titulo="Remuneración" descripcion="Cuánto gana al mes y cada cuánto se le paga.">
+					<Field label="Sueldo básico mensual">
+						<div class="moneda">
+							<span aria-hidden="true">S/</span>
+							<input bind:value={detalle.importe} required inputmode="decimal" aria-label="Sueldo básico mensual en soles" />
+						</div>
+					</Field>
+					<Field label="Se le paga">
+						<select bind:value={detalle.unidad_remuneracion} required>
+							<option value="DIARIO">Cada día</option>
+							<option value="SEMANAL">Cada semana</option>
+							<option value="QUINCENAL">Cada quincena</option>
+							<option value="MENSUAL">Cada mes</option>
+						</select>
+					</Field>
+				</Seccion>
+			</fieldset>
 
-                <!-- <label>
-                  Cargo: -->
-                  <!-- <select name="idrrhh_rol" required bind:value={detalleContratoSelected.idrrhh_rol} >
-                    {#each listRol as rol}
-                        <option value={rol.idrrhh_rol}>
-                            {rol.descripcion}
-                        </option>
-                    {/each}
-                  </select> -->
-                <!-- </label> -->
-                <p class="p-label mt-2">Cargo:</p>
-                <!-- Escribir un cargo que no existe lo crea al guardar (getSeletecDataValue) -->
-                <input id="comboRol" list="lista-roles" bind:value={textoRol} required autocomplete="off"
-                  class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
-                <datalist id="lista-roles">
-                  {#each listRol as it}<option value={it.descripcion}></option>{/each}
-                </datalist>                
+			<footer class="pie">
+				{#if error}<p class="err" role="alert">{error}</p>{/if}
+				{#if sel === -1 && contratos.length}
+					<Button variante="fantasma" onclick={() => elegir(contratos.length - 1)} disabled={guardando}>Cancelar</Button>
+				{/if}
+				<Button type="submit" variante="primario" icon={Save} cargando={guardando} disabled={cargando}>
+					{sel === -1 ? 'Crear contrato' : 'Guardar cambios'}
+				</Button>
+			</footer>
+		</form>
+	{/key}
 
+	<datalist id="lista-roles">{#each listRol as it (it.idrrhh_rol)}<option value={it.descripcion}></option>{/each}</datalist>
+	<datalist id="lista-equipos">{#each listAra as it (it.idarea)}<option value={it.descripcion}></option>{/each}</datalist>
+{/if}
 
+<style>
+	.historial { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 16px; }
+	.contrato {
+		position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+		min-width: 150px; margin: 0; padding: 12px 16px; box-shadow: none;
+		border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #111827; font: inherit; text-align: left;
+		cursor: pointer;
+		transition: border-color var(--t-medio) var(--ease), box-shadow var(--t-medio) var(--ease), transform var(--t-rapido) var(--ease);
+	}
+	.contrato:hover { border-color: #C7CCD4; }
+	.contrato:active { transform: scale(.98); }
+	.contrato.on { border-color: var(--acento); box-shadow: 0 0 0 3px rgb(37 99 235 / .12); }
+	.contrato:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+	.borrador { border-style: dashed; cursor: default; }
+	.num { font-size: 14px; font-weight: 600; }
+	.desde { font-size: 13px; color: #4B5563; }
+	.num { display: inline-flex; align-items: center; gap: 8px; }
+	.actual {
+		padding: 1px 8px; border-radius: 999px;
+		background: #DCFCE7; color: #166534; font-size: 11px; font-weight: 600;
+	}
+	.tarjeta-esq { width: 160px; height: 62px; border-radius: 12px; }
 
-                <!-- <label>
-                  Equipo:
-                  <select name="idarea" bind:value={detalleContratoSelected.idarea} required>
-                    {#each listAra as area}
-                        <option value={area.idarea}>
-                            {area.descripcion}
-                        </option>
-                    {/each}
-                  </select>
-                </label> -->
+	.hoja { padding: 4px 28px 0; border: 1px solid #E5E7EB; border-radius: 14px; background: #fff; }
+	fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+	fieldset:disabled { opacity: .6; }
+	.may { text-transform: uppercase; }
 
-                <p class="p-label mt-1">Equipo:</p>
-                <!-- Escribir un equipo que no existe lo crea al guardar (getSeletecDataValue) -->
-                <input id="comboEquipo" list="lista-equipos" bind:value={textoEquipo} required autocomplete="off"
-                  class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
-                <datalist id="lista-equipos">
-                  {#each listAra as it}<option value={it.descripcion}></option>{/each}
-                </datalist>                
+	.horas { display: grid; grid-template-columns: 90px 1fr; gap: 12px; }
+	.dias { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+	.etq { font-size: 14px; font-weight: 500; color: #111827; }
+	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+	.chip {
+		width: 44px; height: 44px; margin: 0; padding: 0; box-shadow: none;
+		border: 1px solid #D1D5DB; border-radius: 10px; background: #fff; color: #374151;
+		font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+		transition: background-color var(--t-medio) var(--ease), border-color var(--t-medio) var(--ease),
+			color var(--t-medio) var(--ease), transform var(--t-rapido) var(--ease);
+	}
+	.chip:hover { border-color: #9CA3AF; }
+	.chip:active { transform: scale(.94); }
+	.chip.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+	.chip:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
-                <label>
-                  Fecha de incio:
-                  <input name="fecha_empieza" type="date" bind:value={contratoSelected.fecha_empieza} required />
-                </label>
-            </div>
+	.moneda { position: relative; }
+	.moneda span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #4B5563; font-size: 14px; }
+	.moneda :global(input) { padding-left: 34px; }
 
-            <div class="card-1">
-                <h5 class="title-1">Contrato</h5>              
-
-                <label>
-                  Tipo de contrato:
-                  <select name="idtipo_contrato" bind:value={detalleContratoSelected.idtipo_contrato} required>
-                    {#each listTipoContrato as item}
-                        <option value={item.idtipo_contrato}>
-                            {item.descripcion}
-                        </option>
-                    {/each}
-                  </select>
-                </label>
-
-                <label>
-                  Horas:
-                  <input class="uppercase" type="text" name="horas" bind:value={detalleContratoSelected.horas} required />
-                </label>
-
-                
-
-                <label>
-                  Unidad:
-                  <select name="unidad_horas"  bind:value={detalleContratoSelected.unidad_horas} required>   
-                    {#each hora_periodo as p }
-                        <option value="{p.nombre}">{p.nombre}</option>                        
-                    {/each}                    
-                  </select>
-                </label>
-
-                <div>
-                    <br>
-                    Dias
-                    
-                    {#each dias_semana as dia}    
-                      <div class="flex items-center mr-4">
-                          <input class="checkbox-1 mr-1 cursor-pointer check-dia" id="checkdia" type="checkbox" on:change={checkDiaList} value="{dia.id}">  
-                          <label for="{dia.nombre}">{dia.nombre}</label>
-                      </div>
-                    {/each}
-                    <input hidden type="text" name="dias"  bind:value={detalleContratoSelected.horas}/>
-
-                    
-                </div>
-            </div>
-
-            <div class="card-1">
-                <h5 class="title-1">Remuneración</h5>              
-
-                <label>
-                  Tipo:
-                  <select name="unidad_remuneracion" bind:value={detalleContratoSelected.unidad_remuneracion} required>
-                    <option value="">--Escoge--</option>
-                    <option value="DIARIO">Diario</option>
-                    <option value="SEMANAL">Semanal</option>
-                    <option value="QUINCENAL">Quincenal</option>
-                    <option value="MENSUAL">Mensual</option>
-                  </select>
-                </label>
-
-                <div class="mt-2">
-                  <label>
-                    <span class="font-bold badge warning">Sueldo Básico Mensual:</span>
-                    <input class="uppercase" type="text" name="importe" bind:value={detalleContratoSelected.importe} required />
-                  </label>
-                </div>
-            </div>
-        </div>        
-        <Button icon={Save} color="primary" loader={_loaderStatus} disabled={isPreloadShow} on:click={() => handleSubmit}>Guardar</Button>      
-
-      </form>
-    </div>
-    {/if}
-
-</div>
+	.pie {
+		position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+		margin: 0 -28px; padding: 14px 28px; border-top: 1px solid #EEF0F3; border-radius: 0 0 14px 14px;
+		background: #fff; box-shadow: 0 -10px 18px -16px rgb(17 24 39 / .35);
+	}
+	.err { margin: 0 auto 0 0; font-size: 14px; color: #B91C1C; animation: ui-entra var(--t-medio) var(--ease) both; }
+	.vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; border: 1px solid #E5E7EB; border-radius: 14px; background: #fff; color: #374151; }
+	.vacio p { margin: 0; }
+	.vacio a { color: var(--acento); font-weight: 600; }
+	@media (max-width: 767px) {
+		.hoja { padding: 0 16px; }
+		.pie { margin: 0 -16px; padding: 12px 16px; }
+		.contrato { min-width: 0; flex: 1 1 140px; }
+	}
+</style>
