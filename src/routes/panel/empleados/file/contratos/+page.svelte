@@ -9,7 +9,6 @@
 	import { convertValuesUpperCase } from '$root/services/utils';
 	import Button from '$root/components/Button.svelte';
 	import { showToastSwal } from '$root/services/mi.swal';
-  import AutoComplete from "simple-svelte-autocomplete"
 	import { getSeletecDataValue } from '$root/services/selected.service';
   import Preload from '$root/components/Preload.svelte';
 	
@@ -323,17 +322,12 @@
                   </select> -->
                 <!-- </label> -->
                 <p class="p-label mt-2">Cargo:</p>
-                <AutoComplete  
-                  className="w-full mb-2"
-                  id="comboRol"
-                  items={listRol}              
-                  bind:value={detalleContratoSelected.idrrhh_rol}     
-                  bind:selectedItem={selectedRol}
-                  labelFieldName="descripcion"
-                  valueFieldName="idrrhh_rol"
-                  noResultsText="Sin Resultados"                  
-                  required={true}
-                />                
+                <!-- Escribir un cargo que no existe lo crea al guardar (getSeletecDataValue) -->
+                <input id="comboRol" list="lista-roles" value={selectedRol?.descripcion || ''} required autocomplete="off"
+                  class="w-full mb-2" placeholder="Elegir o escribir uno nuevo" />
+                <datalist id="lista-roles">
+                  {#each listRol as it}<option value={it.descripcion}></option>{/each}
+                </datalist>                
 
 
 
@@ -349,17 +343,12 @@
                 </label> -->
 
                 <p class="p-label mt-1">Equipo:</p>
-                <AutoComplete 
-                  className="w-full mb-2"
-                  id="comboEquipo"
-                  items={listAra}              
-                  bind:value={detalleContratoSelected.idarea}     
-                  bind:selectedItem={selectedEquipo}                          
-                  labelFieldName="descripcion"
-                  valueFieldName="idarea"
-                  noResultsText="Sin Resultados"
-                  required={true}
-                />                
+                <!-- Escribir un equipo que no existe lo crea al guardar (getSeletecDataValue) -->
+                <input id="comboEquipo" list="lista-equipos" value={selectedEquipo?.descripcion || ''} required autocomplete="off"
+                  class="w-full mb-2" placeholder="Elegir o escribir uno nuevo" />
+                <datalist id="lista-equipos">
+                  {#each listAra as it}<option value={it.descripcion}></option>{/each}
+                </datalist>                
 
                 <label>
                   Fecha de incio:
