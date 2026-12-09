@@ -14,8 +14,4 @@ export function resumen(colabs: Colab[], hoy: string) {
 	};
 }
 
-export function iniciales(nombre: string): string {
-	const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
-	if (!partes.length) return '?';
-	return partes.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
-}
+export { iniciales } from '../../../../lib/ui/iniciales';

@@ -1,0 +1,41 @@
+/* Movimiento del kit. Un solo lugar para tiempos y curva: si algo se siente
+   lento o brusco, se ajusta aqui y cambia en toda la app.
+   Curva que frena suave al final, sin rebote. Cerrar es mas rapido que abrir. */
+:root {
+	--ease: cubic-bezier(.22, 1, .36, 1);
+	--t-rapido: 120ms;
+	--t-medio: 200ms;
+	--t-lento: 340ms;
+	--t-salida: 240ms;
+	--acento: #2563EB;
+	--acento-osc: #1D4ED8;
+	--acento-suave: #EFF4FF;
+}
+
+@keyframes ui-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ui-aparece { from { opacity: 0; } to { opacity: 1; } }
+/* Dos copias iguales: alternarlas hace que el brillo vuelva a correr al
+   guardar dos veces la misma fila. */
+@keyframes ui-brillo1 { from { background-color: #DBEAFE; } to { background-color: transparent; } }
+@keyframes ui-brillo2 { from { background-color: #DBEAFE; } to { background-color: transparent; } }
+@keyframes ui-esqueleto { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes ui-gira { to { transform: rotate(360deg); } }
+
+.ui-entra { animation: ui-entra var(--t-lento) var(--ease) both; }
+.ui-aparece { animation: ui-aparece var(--t-medio) var(--ease) both; }
+.ui-gira { animation: ui-gira .8s linear infinite; }
+.ui-esqueleto {
+	height: 12px;
+	border-radius: 6px;
+	background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+	background-size: 200% 100%;
+	animation: ui-esqueleto 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: .01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: .01ms !important;
+	}
+}

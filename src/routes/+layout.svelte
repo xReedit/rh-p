@@ -14,6 +14,7 @@
     import '$root/styles/micss.css';
     import "../app.css";
     import 'animate.css/animate.min.css'; // antes por CDN en app.html
+    import '$root/lib/ui/motion.css'; // tiempos y curva del movimiento del kit
     import Toolbar from '$root/components/Toolbar.svelte'       
 
 </script>

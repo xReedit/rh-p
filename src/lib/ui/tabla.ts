@@ -25,3 +25,15 @@ export function paginar<T>(filas: T[], pagina: number, por: number) {
 		hasta: inicio + visibles.length
 	};
 }
+
+/** Botones del paginador: todas si son pocas; si no, primera, vecinas y ultima. */
+export function paginasVisibles(actual: number, total: number): (number | '…')[] {
+	if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+	const vecinas = [actual - 1, actual, actual + 1].filter((n) => n > 1 && n < total);
+	const out: (number | '…')[] = [1];
+	if (vecinas[0] > 2) out.push('…');
+	out.push(...vecinas);
+	if (vecinas[vecinas.length - 1] < total - 1) out.push('…');
+	out.push(total);
+	return out;
+}
