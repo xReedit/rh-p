@@ -89,7 +89,7 @@
 			box-shadow: 12px 0 32px rgb(17 24 39 / .12);
 			transition: transform var(--t-salida) var(--ease), visibility var(--t-salida);
 		}
-		.lateral.abierto { transform: none; visibility: visible; transition-duration: var(--t-lento); }
+		.lateral.abierto { transform: none; visibility: visible; transition: transform var(--t-lento) var(--ease), visibility 0s; }
 		.velo {
 			display: block;
 			position: fixed;

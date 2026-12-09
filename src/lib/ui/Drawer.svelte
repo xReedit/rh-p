@@ -92,10 +92,12 @@
 		visibility: hidden;
 		transition: transform var(--t-salida) var(--ease), visibility var(--t-salida);
 	}
+	/* Al abrir, visible al instante (si no, Chrome lo deja oculto ~100 ms y el
+	   foco no entra); al cerrar, se oculta recien cuando termina de salir. */
 	.panel.abierto {
 		transform: none;
 		visibility: visible;
-		transition-duration: var(--t-lento);
+		transition: transform var(--t-lento) var(--ease), visibility 0s;
 	}
 
 	.cab { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid #E5E7EB; }

@@ -11,6 +11,8 @@
 		type?: 'button' | 'submit';
 		disabled?: boolean;
 		title?: string;
+		/** id del <form> que envia (botones del pie de un Drawer, fuera del form) */
+		form?: string;
 		onclick?: (e: MouseEvent) => void;
 		children?: Snippet;
 	};
@@ -22,6 +24,7 @@
 		type = 'button',
 		disabled = false,
 		title,
+		form,
 		onclick,
 		children
 	}: Props = $props();
@@ -40,7 +43,7 @@
 {#if href}
 	<a {href} {title} class="b {variante}">{@render contenido()}</a>
 {:else}
-	<button {type} {title} class="b {variante}" disabled={disabled || cargando} aria-busy={cargando} {onclick}>
+	<button {type} {title} {form} class="b {variante}" disabled={disabled || cargando} aria-busy={cargando} {onclick}>
 		{@render contenido()}
 	</button>
 {/if}
