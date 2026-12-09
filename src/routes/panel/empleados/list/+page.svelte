@@ -267,8 +267,8 @@
 	{/snippet}
 	{#if otroLocal}
 		<p class="nota">
-			Esta persona esta registrada en otro local. Para no cambiarla de local sin querer, sus datos se editan
-			entrando con ese local.
+			Esta persona esta registrada en otro local y aqui no se puede editar: guardar la cambiaria de local.
+			Para editarla, entra con el usuario de ese local (cambiar de local en el menu no alcanza).
 		</p>
 	{/if}
 	<form id="form-editar" class="form" onsubmit={guardar}>
@@ -279,7 +279,7 @@
 		<Field label="Correo"><input bind:value={form.correo} type="email" disabled={otroLocal} autocomplete="off" /></Field>
 		{#if errorEdit}<p class="err" role="alert">{errorEdit}</p>{/if}
 	</form>
-	{#if actual}
+	{#if actual && !otroLocal}
 		<a class="ficha" href="./file/datos?id={actual.idcolaborador}">
 			Ficha completa y contratos <ExternalLink size={14} aria-hidden="true" />
 		</a>

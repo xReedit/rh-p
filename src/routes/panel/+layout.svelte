@@ -9,6 +9,7 @@
 	import { Menu as IconoMenu } from '@lucide/svelte';
 	import { isLogin } from '$root/services/login.services';
 	import Sidebar from '$root/lib/shell/Sidebar.svelte';
+	import { claveSeccion } from '$root/lib/shell/menu';
 	import Toaster from '$root/lib/ui/Toaster.svelte';
 	import { dur } from '$root/lib/ui/motion';
 
@@ -44,7 +45,7 @@
 			<span>Papaya RRHH</span>
 		</header>
 
-		{#key page.url.pathname}
+		{#key claveSeccion(page.url.pathname)}
 			<main class="contenido" in:fade={{ duration: dur(200) }}>
 				{#if conKit}
 					{@render children()}

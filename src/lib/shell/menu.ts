@@ -50,3 +50,11 @@ export function activo(path: string, item: ItemMenu): boolean {
 	const todos = MENU.flatMap((g) => g.items);
 	return !todos.some((o) => o.seccion.length > item.seccion.length && dentro(path, o.seccion));
 }
+
+/**
+ * Clave para la animacion de entrada del contenido: la SECCION (/panel/variables),
+ * no la ruta completa. Con la ruta completa, cambiar de pestaña dentro de una
+ * seccion volvia a montar su layout y perdia su estado (Variables guardaba un
+ * Descuento como Ingreso).
+ */
+export const claveSeccion = (path: string) => path.split('/').slice(0, 3).join('/');

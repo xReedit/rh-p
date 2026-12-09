@@ -90,7 +90,7 @@
         {/if}
 
         {#if abierto}
-            <div class="sede-menu" role="listbox">
+            <div class="sede-menu" class:claro role="listbox">
                 <div class="sede-menu-cab">
                     <span>Cambiar de local</span>
                     <span class="sede-menu-cuenta">{sedes.length}</span>
@@ -156,6 +156,8 @@
     .sede-trigger.claro:hover,
     .sede-trigger.claro.abierto { background: #F3F4F6; }
     .sede-fijo.claro { background: #F9FAFB; }
+    /* En el lateral (248 px) el menu de 17rem se cortaba: toma el ancho del disparador */
+    .sede-menu.claro { right: 0; width: auto; }
     .sede-trigger.claro .sede-chip { width: 1.75rem; height: 1.75rem; border-radius: 8px; background: var(--acento); }
     .sede-trigger.claro :global(.sede-flecha) { margin-left: auto; }
 

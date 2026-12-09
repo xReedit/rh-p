@@ -21,3 +21,13 @@ describe('Empleados con el kit', () => {
 		expect(s).toMatch(/otroLocal/);
 	});
 });
+
+describe('otro local (revision paso 3)', () => {
+	it('sin enlace a la ficha completa: hace el mismo PUT sin proteccion', () => {
+		expect(s).toMatch(/\{#if actual && !otroLocal\}\s*<a class="ficha"/);
+	});
+	it('el aviso no manda a usar el selector de local (no cambia el token)', () => {
+		expect(s).not.toContain('entrando con ese local');
+		expect(s).toContain('cambiar de local en el menu no alcanza');
+	});
+});
