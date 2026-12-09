@@ -31,9 +31,9 @@
     let contratoSelected: any = {};
     let detalleContratoSelected: any = {};
     let listapp = []
-    let selectedRol = {}
+    let selectedRol: any = {}
     let selectedSedeTrabajo = {}
-    let selectedEquipo = {}
+    let selectedEquipo: any = {}
     let selectedUnidad = {}
     let isPreloadShow = false;
 
