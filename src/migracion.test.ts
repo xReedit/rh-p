@@ -42,4 +42,15 @@ describe('migracion a Svelte 5 + SvelteKit 2', () => {
 		}
 		expect((s.match(/<datalist/g) || []).length).toBe(2);
 	});
+
+	// Revision paso 2: con value={...} de una sola via, al cambiar a otro contrato
+	// con el mismo cargo quedaba lo que se habia escrito sin guardar.
+	it('Contratos: Cargo y Equipo enlazados y repuestos al cambiar de contrato', () => {
+		const s = readFileSync(join(SRC, 'routes/panel/empleados/file/contratos/+page.svelte'), 'utf-8');
+		expect(s).toContain('bind:value={textoRol}');
+		expect(s).toContain('bind:value={textoEquipo}');
+		const carga = s.slice(s.indexOf('selectedEquipo = listAra.filter'));
+		expect(carga.slice(0, 400)).toMatch(/textoRol = /);
+		expect(carga.slice(0, 400)).toMatch(/textoEquipo = /);
+	});
 });

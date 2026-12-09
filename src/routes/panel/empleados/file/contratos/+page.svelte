@@ -34,6 +34,9 @@
     let selectedRol: any = {}
     let selectedSedeTrabajo = {}
     let selectedEquipo: any = {}
+    // Texto de Cargo/Equipo (enlazado): se repone al cambiar de contrato
+    let textoRol = ''
+    let textoEquipo = ''
     let selectedUnidad = {}
     let isPreloadShow = false;
 
@@ -121,6 +124,8 @@
       selectedRol = listRol.filter(x => x.idrrhh_rol === detalleContratoSelected.idrrhh_rol)[0] || {}
       // selectedSedeTrabajo = listLocal.filter(x => x.idsede === detalleContratoSelected.idsede_trabajo)[0] || {}      
       selectedEquipo = listAra.filter(x => x.idarea === detalleContratoSelected.idarea)[0] || {}      
+      textoRol = selectedRol?.descripcion || ''
+      textoEquipo = selectedEquipo?.descripcion || ''
       
     }
 
@@ -201,14 +206,16 @@
         _loaderStatus = 1
 
         // COMBOS
-        let _value = document.getElementById('comboEquipo').value
+        let _value = textoEquipo
         const _rptEquipo = await getSeletecDataValue(listAra,_value,'area', 'create')        
         selectedEquipo = _rptEquipo;
+        textoEquipo = _rptEquipo?.descripcion || textoEquipo
         detalleContratoSelected.idarea = _rptEquipo.idarea
 
-        _value = document.getElementById('comboRol').value
+        _value = textoRol
         const _rptRol = await getSeletecDataValue(listRol,_value,'rol', 'create')        
-        selectedRol = _rptRol;        
+        selectedRol = _rptRol;
+        textoRol = _rptRol?.descripcion || textoRol
         detalleContratoSelected.idrrhh_rol = _rptRol.idrrhh_rol
 
         checkDiaList();
@@ -323,7 +330,7 @@
                 <!-- </label> -->
                 <p class="p-label mt-2">Cargo:</p>
                 <!-- Escribir un cargo que no existe lo crea al guardar (getSeletecDataValue) -->
-                <input id="comboRol" list="lista-roles" value={selectedRol?.descripcion || ''} required autocomplete="off"
+                <input id="comboRol" list="lista-roles" bind:value={textoRol} required autocomplete="off"
                   class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
                 <datalist id="lista-roles">
                   {#each listRol as it}<option value={it.descripcion}></option>{/each}
@@ -344,7 +351,7 @@
 
                 <p class="p-label mt-1">Equipo:</p>
                 <!-- Escribir un equipo que no existe lo crea al guardar (getSeletecDataValue) -->
-                <input id="comboEquipo" list="lista-equipos" value={selectedEquipo?.descripcion || ''} required autocomplete="off"
+                <input id="comboEquipo" list="lista-equipos" bind:value={textoEquipo} required autocomplete="off"
                   class="w-full mb-2 text-sm uppercase" placeholder="Elegir o escribir uno nuevo" />
                 <datalist id="lista-equipos">
                   {#each listAra as it}<option value={it.descripcion}></option>{/each}
