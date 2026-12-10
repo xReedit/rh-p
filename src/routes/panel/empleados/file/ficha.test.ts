@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { diasDeTexto, diasATexto, payloadDatos, payloadContratoNuevo, aFechaInput } from './ficha';
+import { diasDeTexto, diasATexto, payloadDatos, payloadContratoNuevo, aFechaInput, etiquetaImporte } from './ficha';
 
 describe('ficha: dias de trabajo', () => {
 	it('lee "1,3," y vacio', () => {
@@ -102,5 +102,22 @@ describe('contratos: guardar y recargar son pasos separados', () => {
 	const s = readFileSync(join(__dirname, 'contratos/+page.svelte'), 'utf-8');
 	it('la recarga tiene su propio aviso', () => {
 		expect(s).toContain('Guardado, pero no se pudo actualizar la lista');
+	});
+});
+
+// La planilla divide el importe segun la unidad (semanal / 7, etc.):
+// el importe es lo que se le paga en ESE periodo, no el sueldo del mes.
+describe('contratos: el importe es por periodo de pago', () => {
+	it('la etiqueta sigue a "Se le paga"', () => {
+		expect(etiquetaImporte('SEMANAL')).toBe('Cuánto gana por semana');
+		expect(etiquetaImporte('QUINCENAL')).toBe('Cuánto gana por quincena');
+		expect(etiquetaImporte('DIARIO')).toBe('Cuánto gana por día');
+		expect(etiquetaImporte('MENSUAL')).toBe('Cuánto gana por mes');
+		expect(etiquetaImporte('')).toBe('Cuánto gana por mes');
+	});
+	it('la pantalla ya no dice "mensual" fijo', () => {
+		const src = readFileSync(join(__dirname, 'contratos/+page.svelte'), 'utf8');
+		expect(src).not.toContain('Sueldo básico mensual');
+		expect(src).toContain('etiquetaImporte(detalle.unidad_remuneracion)');
 	});
 });

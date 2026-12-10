@@ -43,3 +43,9 @@ export function payloadContratoNuevo(
 	const { idcolaborador_contrato, idcolaborador_contrato_detalle, ...resto } = detalle;
 	return { ...resto, fecha_empieza, idcolaborador, dias };
 }
+
+const PERIODO: Record<string, string> = { DIARIO: 'día', SEMANAL: 'semana', QUINCENAL: 'quincena', MENSUAL: 'mes' };
+
+/** La planilla toma el importe como lo que se paga en ese periodo (semanal / 7, etc.). */
+export const etiquetaImporte = (unidad: string | null | undefined): string =>
+	`Cuánto gana por ${PERIODO[String(unidad ?? '').toUpperCase()] ?? 'mes'}`;

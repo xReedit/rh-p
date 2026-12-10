@@ -10,7 +10,7 @@
 	import { getData, postData, putData } from '$root/services/httpClient.services';
 	import { getValueToken } from '$root/services/login.services';
 	import { getSeletecDataValue } from '$root/services/selected.service';
-	import { diasDeTexto, diasATexto, payloadContratoNuevo, aFechaInput } from '../ficha';
+	import { diasDeTexto, diasATexto, payloadContratoNuevo, aFechaInput, etiquetaImporte } from '../ficha';
 
 	const DIAS = [
 		{ id: 1, corto: 'Lu', nombre: 'Lunes' }, { id: 2, corto: 'Ma', nombre: 'Martes' },
@@ -236,13 +236,7 @@
 					</div>
 				</Seccion>
 
-				<Seccion titulo="Remuneración" descripcion="Cuánto gana al mes y cada cuánto se le paga.">
-					<Field label="Sueldo básico mensual">
-						<div class="moneda">
-							<span aria-hidden="true">S/</span>
-							<input bind:value={detalle.importe} required inputmode="decimal" aria-label="Sueldo básico mensual en soles" />
-						</div>
-					</Field>
+				<Seccion titulo="Remuneración" descripcion="Cada cuánto se le paga y cuánto recibe en cada pago.">
 					<Field label="Se le paga">
 						<select bind:value={detalle.unidad_remuneracion} required>
 							<option value="DIARIO">Cada día</option>
@@ -250,6 +244,12 @@
 							<option value="QUINCENAL">Cada quincena</option>
 							<option value="MENSUAL">Cada mes</option>
 						</select>
+					</Field>
+					<Field label={etiquetaImporte(detalle.unidad_remuneracion)}>
+						<div class="moneda">
+							<span aria-hidden="true">S/</span>
+							<input bind:value={detalle.importe} required inputmode="decimal" aria-label="{etiquetaImporte(detalle.unidad_remuneracion)}, en soles" />
+						</div>
 					</Field>
 				</Seccion>
 			</fieldset>
