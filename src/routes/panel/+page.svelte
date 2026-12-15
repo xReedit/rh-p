@@ -1,124 +1,169 @@
 <script lang="ts">
-    import { Banknote, Clock, Guitar, House, Scissors, ShieldUser, Table, Users } from '@lucide/svelte';
-    import { onMount } from 'svelte';
-    import { fade } from 'svelte/transition'
-    import Preload from '$root/components/Preload.svelte';
-    import AlertaAusencias from '$root/components/AlertaAusencias.svelte';
-    
-    let isPreloadShow = true;
+	// Inicio del panel: accesos a lo de todos los dias, los pasos para empezar
+	// y los ajustes. Sin numeros grandes: para eso estan las pantallas.
+	import { ChevronRight } from '@lucide/svelte';
+	import AlertaAusencias from '$root/components/AlertaAusencias.svelte';
+	import { FRECUENTES, AJUSTES, PASOS } from './inicio';
 
-    onMount(async () => {        
-        isPreloadShow = false;        
-    })
-
+	const retraso = (i: number) => `animation-delay: ${Math.min(i * 35, 210)}ms`;
 </script>
 
-<div in:fade class="max-w-2xl m-auto p-5 text-center">    
-    <Preload isLoading = {isPreloadShow}/>
+<div class="pagina">
+	<header>
+		<p class="miga">Inicio</p>
+		<h1>Recursos Humanos</h1>
+		<p class="bajada">¿Qué quieres hacer hoy?</p>
+	</header>
 
-    <AlertaAusencias invitar />
+	<!-- Gente sin marcar (o la invitacion a activar el Control de Asistencia) -->
+	<AlertaAusencias invitar />
 
-    <div class="pb-5">
-        <p class="text-bold text-xl">Gestión de Recursos Humanos</p>
-        <p class="text-xs text-neutral-600">Empiese ingresando las <strong>Variables de Cálculo</strong> que utilizará para calcular la remuneración a pagar, luego agregue sus <strong>Empleados</strong> asigneles un contrato para luego <strong>gestionar su planilla.</strong>        
-        </p>
-    </div>
-    <div class="flex justify-center items-start flex-wrap">    
-        <a href="../panel/empleados/list" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-sky-300 p-1 rounded text-center mr-1">
-                    <Users size={18} />
-                </div>
-                <p class="title font-medium text-lg">Empleados</p>
-            </div>
-            <p class="font-light text-sm">Aquí están todos los empleados de tu empresa, incluyendo los pasados.</p>
-        </a>
+	<section aria-labelledby="t-frecuentes">
+		<h2 id="t-frecuentes">Lo de todos los días</h2>
+		<div class="accesos">
+			{#each FRECUENTES as a, i (a.href)}
+				{@const Icono = a.icon}
+				<a class="acceso ui-entra" href={a.href} style={retraso(i)}>
+					<span class="icono" aria-hidden="true"><Icono size={20} /></span>
+					<span class="txt">
+						<span class="tit">{a.titulo}</span>
+						<span class="desc">{a.texto}</span>
+					</span>
+					<ChevronRight size={18} class="flecha" aria-hidden="true" />
+				</a>
+			{/each}
+		</div>
+	</section>
 
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <a href="../panel/usuarios" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-emerald-300 p-1 rounded text-center mr-1">
-                    <ShieldUser size={18} />
-                </div>
-                <p class="title font-medium text-lg">Usuarios y accesos</p>
-            </div>
-            <p class="font-light text-sm">Que locales ve y edita cada persona en Recursos Humanos.</p>
-        </a>
+	<div class="dos">
+		<section class="caja ui-entra" style={retraso(4)} aria-labelledby="t-pasos">
+			<h2 id="t-pasos">Si recién empiezas</h2>
+			<ol class="pasos">
+				{#each PASOS as p, i (p.href)}
+					<li>
+						<span class="num" aria-hidden="true">{i + 1}</span>
+						<a href={p.href}>
+							<span class="tit">{p.titulo}</span>
+							<span class="desc">{p.texto}</span>
+						</a>
+					</li>
+				{/each}
+			</ol>
+		</section>
 
-        <a href="../panel/roles" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-yellow-300 p-1 rounded text-center mr-1">
-                    <Guitar size={18} />
-                </div>
-                <p class="title font-medium text-lg">Cargos o Roles</p>
-            </div>
-            <p class="font-light text-sm">Los Cargos son actividades que contribuyen a los objetivos de la empresa.</p>
-        </a>
-
-        <a href="../panel/planilla/list" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            
-            <div class="flex items-center">
-                <div class="bg-lime-300 p-1 rounded text-center mr-1">
-                    <Table size={18} />
-                </div>
-                <p class="title font-medium">Gestión de Planilla</p>
-            </div>
-            <p class="font-light text-sm">Gestione sus pagos, adelantos, descuentos, imprimir boletas de pago.</p>
-        </a>
-
-        <a href="../panel/planilla/costo" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-
-            <div class="flex items-center">
-                <div class="bg-emerald-300 p-1 rounded text-center mr-1">
-                    <Banknote size={18} />
-                </div>
-                <p class="title font-medium">Costo de personal</p>
-            </div>
-            <p class="font-light text-sm">Cuanto le sale al negocio el personal de cada periodo, y en que area se va.</p>
-        </a>
-
-        <a href="../panel/variables/ingresos" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-orange-500 p-1 rounded text-center mr-1">
-                        <Scissors size={18} />
-                </div>
-                <p class="title font-medium">Variables de Cálculo</p>
-            </div>
-            <p class="font-light text-sm">Variables para el cálculo de la remuneracón. Ingresos, Descuentos, Aportaciones.</p>
-        </a>
-
-        <a href="../panel/area" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-sky-500 p-1 rounded text-center mr-1">
-                        <Table size={18} />
-                </div>
-                <p class="title font-medium">Area</p>
-            </div>
-            <p class="font-light text-sm">Area que integran los empleados.</p>
-        </a>
-
-        <a href="../panel/sucursal" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-violet-500 p-1 rounded text-center mr-1">
-                        <House size={18} />
-                </div>
-                <p class="title font-medium">Centro de trabajo</p>
-            </div>
-            <p class="font-light text-sm">Sucursales o sedes de trabajo.</p>
-        </a>
-
-        <!-- Las marcas las toma el POS (modulo Control de Asistencia); aqui se
-             leen para la planilla: tardanzas, faltas y horas del periodo. -->
-        <a href="../panel/asistencia" class="w-60 border-2 rounded-lg m-2 p-3 text-left hover:shadow hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center">
-                <div class="bg-rose-400 p-1 rounded text-center mr-1">
-                        <Clock size={18} />
-                </div>
-                <p class="title font-medium">Control de Asistencia</p>
-            </div>
-            <p class="font-light text-sm">Tardanzas, faltas y horas trabajadas. Lo que necesita la boleta de pago.</p>
-        </a>
-
-    </div>
-    
+		<section class="caja ui-entra" style={retraso(5)} aria-labelledby="t-ajustes">
+			<h2 id="t-ajustes">Ajustes</h2>
+			<ul class="ajustes">
+				{#each AJUSTES as a (a.href)}
+					{@const Icono = a.icon}
+					<li>
+						<a href={a.href}>
+							<Icono size={18} aria-hidden="true" />
+							<span class="txt">
+								<span class="tit">{a.titulo}</span>
+								<span class="desc">{a.texto}</span>
+							</span>
+							<ChevronRight size={16} class="flecha" aria-hidden="true" />
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	</div>
 </div>
+
+<style>
+	.pagina { display: flex; flex-direction: column; gap: 24px; max-width: 1040px; font-size: 14px; color: #111827; }
+	.miga { margin: 0; font-size: 13px; color: #4B5563; }
+	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.bajada { margin: 6px 0 0; font-size: 15px; color: #4B5563; }
+	h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #4B5563; }
+	a { color: inherit; text-decoration: none; }
+
+	.accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+	.acceso {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 76px;
+		padding: 16px;
+		border: 1px solid #E5E7EB;
+		border-radius: 12px;
+		background: #fff;
+		transition: border-color var(--t-medio) var(--ease), box-shadow var(--t-medio) var(--ease),
+			transform var(--t-rapido) var(--ease);
+	}
+	.acceso:hover { border-color: #93C5FD; box-shadow: 0 4px 14px rgb(17 24 39 / .06); }
+	.acceso:active { transform: scale(.98); }
+	.acceso:focus-visible, .pasos a:focus-visible, .ajustes a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+	.icono {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 42px;
+		height: 42px;
+		border-radius: 10px;
+		background: var(--acento-suave);
+		color: var(--acento);
+	}
+	.txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+	.tit { font-weight: 600; }
+	.desc { font-size: 13px; line-height: 1.4; color: #4B5563; }
+	.acceso :global(.flecha), .ajustes :global(.flecha) {
+		flex: 0 0 auto;
+		color: #9CA3AF;
+		transition: transform var(--t-medio) var(--ease), color var(--t-medio) var(--ease);
+	}
+	.acceso:hover :global(.flecha), .ajustes a:hover :global(.flecha) { color: var(--acento); transform: translateX(2px); }
+
+	.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+	.caja { padding: 20px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; }
+
+	.pasos { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+	.pasos li { display: flex; align-items: flex-start; gap: 12px; }
+	.num {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 28px;
+		height: 28px;
+		margin-top: 8px;
+		border-radius: 50%;
+		background: #F3F4F6;
+		color: #374151;
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.pasos a {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		transition: background-color var(--t-medio) var(--ease);
+	}
+	.pasos a:hover { background: #F9FAFB; }
+	.pasos a:hover .tit { color: var(--acento); }
+
+	.ajustes { margin: 0 -10px; padding: 0; list-style: none; }
+	.ajustes a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 52px;
+		padding: 6px 10px;
+		border-radius: 8px;
+		color: #374151;
+		transition: background-color var(--t-medio) var(--ease);
+	}
+	.ajustes a:hover { background: #F9FAFB; color: #111827; }
+	.ajustes .tit { color: #111827; }
+
+	@media (max-width: 480px) {
+		.dos { grid-template-columns: 1fr; }
+		.caja { padding: 16px; }
+	}
+</style>

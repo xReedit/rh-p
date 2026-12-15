@@ -1,248 +1,355 @@
 <script lang="ts">
-    // Quien ve que locales.
-    //
-    // Sin esta pantalla el permiso solo se cambia con SQL, y en la practica no
-    // se cambia nunca: queda el default para siempre y la funcion no existe.
-    //
-    // Solo entra quien administra TODOS los locales. Sin ese candado, un
-    // usuario limitado a su local se asciende solo y los alcances son
-    // decorativos. El servidor lo verifica igual: esto es la puerta, no la
-    // cerradura.
+	// Quien ve que locales.
+	//
+	// Sin esta pantalla el permiso solo se cambia con SQL, y en la practica no
+	// se cambia nunca: queda el default para siempre y la funcion no existe.
+	//
+	// Solo entra quien administra TODOS los locales. Sin ese candado, un
+	// usuario limitado a su local se asciende solo y los alcances son
+	// decorativos. El servidor lo verifica igual: esto es la puerta, no la
+	// cerradura.
+	import { onMount } from 'svelte';
+	import { Pencil, RotateCcw, Search, Lock } from '@lucide/svelte';
+	import { getData, putData } from '$root/services/httpClient.services';
+	import Button from '$root/lib/ui/Button.svelte';
+	import IconButton from '$root/lib/ui/IconButton.svelte';
+	import Badge from '$root/lib/ui/Badge.svelte';
+	import Avatar from '$root/lib/ui/Avatar.svelte';
+	import Drawer from '$root/lib/ui/Drawer.svelte';
+	import DataTable from '$root/lib/ui/DataTable.svelte';
+	import { avisar } from '$root/lib/ui/toast.svelte';
+	import { filtrar } from '$root/lib/ui/tabla';
+	import {
+		ALCANCES,
+		resumenAcceso,
+		elegidasDe,
+		cuantasElegidas,
+		payloadAlcance,
+		errorAlcance,
+		seQuitaAccesoTotal
+	} from './usuarios';
 
-    import { onMount } from 'svelte';
-    import { fade } from 'svelte/transition';
-    import { getData, putData } from '$root/services/httpClient.services';
-    import Preload from '$root/components/Preload.svelte';
-    import PanelHeader from '$root/components/PanelHeader.svelte';
+	type Usuario = Record<string, any>;
 
-    const ALCANCES = [
-        { v: 'SEDE', t: 'Solo su local',
-          d: 'Ve y edita unicamente el local al que pertenece. Es lo indicado para el encargado de un restaurante.' },
-        { v: 'ASIGNADAS', t: 'Los locales que le asignes',
-          d: 'Para el encargado de zona que lleva algunos de los locales, no todos.' },
-        { v: 'EMPRESA', t: 'Todos los locales',
-          d: 'Ve y edita todo, incluidos los locales que abran mas adelante. Es el centro de Recursos Humanos.' }
-    ];
+	let usuarios: Usuario[] = $state([]);
+	let sedes: Record<string, any>[] = $state([]);
+	let yo = $state(0);
+	let cargando = $state(true);
+	let errorCarga = $state('');
+	let sinPermiso = $state(false);
+	let pagina = $state(1);
+	let q = $state('');
 
-    let isPreloadShow = true;
-    let error = '';
-    let aviso = '';
-    let sinPermiso = false;
+	const filas = $derived(filtrar(usuarios, q, (u) => [u.nombres, u.usuario, u.cargo, u.sede_propia_nombre]));
+	const columnas = [
+		{ titulo: 'Usuario' },
+		{ titulo: 'Su local' },
+		{ titulo: 'Accede a' },
+		{ titulo: 'Acciones', oculto: true, derecha: true, ancho: '72px' }
+	];
 
-    let usuarios: any[] = [];
-    let sedes: any[] = [];
-    let yo = 0;
+	onMount(() => {
+		cargar();
+	});
 
-    // --- edicion ---
-    let editando: any = null;
-    let alcance = 'SEDE';
-    let elegidas: Record<number, boolean> = {};
-    let guardando = false;
+	/** silencioso: recarga tras guardar sin tapar la lista con el esqueleto. Devuelve si pudo. */
+	async function cargar(silencioso = false): Promise<boolean> {
+		if (!silencioso) {
+			cargando = true;
+			errorCarga = '';
+		}
+		let ok = false;
+		try {
+			const r = await getData('asistencia-rrhh', 'usuarios');
+			if (!r?.success) {
+				// 403: el usuario no administra todos los locales. No es un
+				// error que haya que arreglar, es que esta pantalla no es suya.
+				sinPermiso = true;
+			} else {
+				usuarios = r.datos.usuarios;
+				sedes = r.datos.sedes;
+				yo = r.datos.yo;
+				ok = true;
+			}
+		} catch {
+			if (!silencioso) errorCarga = 'No se pudo traer la lista de usuarios. Revisa tu conexión e intenta otra vez.';
+		}
+		cargando = false;
+		return ok;
+	}
 
-    onMount(async () => {
-        await cargar();
-        isPreloadShow = false;
-    });
+	// ---------- cambiar acceso ----------
+	let abierto = $state(false);
+	let editando: Usuario | null = $state(null);
+	let alcance = $state('SEDE');
+	let elegidas: Record<number, boolean> = $state({});
+	let guardando = $state(false);
+	let errorEdit = $state('');
+	let resaltada: number | null = $state(null);
+	let resalteN = $state(0);
 
-    async function cargar() {
-        error = '';
-        try {
-            const r = await getData('asistencia-rrhh', 'usuarios');
-            if (!r?.success) {
-                // 403: el usuario no administra todos los locales. No es un
-                // error que haya que arreglar, es que esta pantalla no es suya.
-                sinPermiso = true;
-                return;
-            }
-            usuarios = r.datos.usuarios;
-            sedes = r.datos.sedes;
-            yo = r.datos.yo;
-        } catch (e: any) {
-            error = e.message;
-        }
-    }
+	const nElegidas = $derived(cuantasElegidas(elegidas));
+	const bloqueoPropio = $derived(seQuitaAccesoTotal(editando as any, yo, alcance));
 
-    function abrir(u: any) {
-        editando = u;
-        alcance = u.alcance;
-        elegidas = {};
-        for (const id of u.asignadas) { elegidas[id] = true; }
-        aviso = '';
-        error = '';
-    }
+	function abrir(u: Usuario) {
+		editando = u;
+		alcance = u.alcance;
+		elegidas = elegidasDe(u);
+		errorEdit = '';
+		abierto = true;
+	}
 
-    $: nElegidas = Object.values(elegidas).filter(Boolean).length;
-    $: descripcion = ALCANCES.find(a => a.v === alcance)?.d || '';
+	async function guardar(e: SubmitEvent) {
+		e.preventDefault();
+		if (guardando || !editando || bloqueoPropio) return;
+		errorEdit = errorAlcance(alcance, elegidas);
+		if (errorEdit) return;
 
-    /** Como se resume el acceso de alguien en la lista. */
-    function resumen(u: any): string {
-        if (u.alcance === 'EMPRESA') { return 'Todos los locales'; }
-        if (u.alcance === 'ASIGNADAS') {
-            const n = u.asignadas.length;
-            return `${n} local${n === 1 ? '' : 'es'} asignado${n === 1 ? '' : 's'}`;
-        }
-        return u.sede_propia_nombre || 'Solo su local';
-    }
+		guardando = true;
+		const u = editando;
+		let r: any = null;
+		try {
+			const resp = await putData('asistencia-rrhh', `usuarios/${u.idusuario}/alcance`,
+				payloadAlcance(alcance, sedes as any, elegidas));
+			r = await resp.json();
+		} catch {
+			r = null;
+		}
+		if (!r?.success) {
+			// El servidor explica por que no (p. ej. sin permiso); si no hubo respuesta, es la conexion.
+			errorEdit = r?.error || 'No se pudo guardar. Revisa tu conexión e intenta otra vez.';
+			guardando = false;
+			return;
+		}
 
-    async function guardar() {
-        if (alcance === 'ASIGNADAS' && !nElegidas) {
-            error = 'Elige al menos un local, o usa otro alcance.';
-            return;
-        }
-
-        guardando = true;
-        error = '';
-        try {
-            const resp = await putData('asistencia-rrhh', `usuarios/${editando.idusuario}/alcance`, {
-                alcance,
-                sedes: sedes.filter(s => elegidas[s.idsede]).map(s => s.idsede)
-            });
-            const r = await resp.json();
-            if (!r?.success) { throw new Error(r?.error || 'No se pudo guardar'); }
-
-            aviso = `Acceso de ${editando.nombres} actualizado.`;
-            editando = null;
-            await cargar();
-        } catch (e: any) {
-            error = e.message;
-        }
-        guardando = false;
-    }
+		abierto = false;
+		guardando = false;
+		if (await cargar(true)) {
+			resaltada = u.idusuario;
+			resalteN++;
+			avisar(`Acceso de ${u.nombres} actualizado`);
+		} else {
+			avisar('Guardado, pero no se pudo actualizar la lista. Recarga la página.', 'error');
+		}
+	}
 </script>
 
-<div in:fade class="max-w-4xl m-auto p-4">
-    <Preload isLoading={isPreloadShow} />
+<div class="pagina">
+	<header class="cab">
+		<div>
+			<p class="miga">Ajustes / Usuarios</p>
+			<h1>Usuarios y accesos</h1>
+			<p class="bajada">Qué locales ve y edita cada persona en Recursos Humanos.</p>
+		</div>
+	</header>
 
-    <PanelHeader titulo="Usuarios y accesos"
-                 bajada="Que locales ve y edita cada persona en Recursos Humanos."
-                 volverA="/panel" />
+	{#if sinPermiso}
+		<div class="sin-permiso ui-entra">
+			<Lock size={20} aria-hidden="true" />
+			<div>
+				<p class="fuerte">Esta pantalla es para quien administra todos los locales.</p>
+				<p>Si necesitas cambiar los accesos de alguien, pídeselo a quien lleva Recursos Humanos.</p>
+			</div>
+		</div>
+	{:else if errorCarga}
+		<div class="error-carga ui-entra" role="alert">
+			<span>{errorCarga}</span>
+			<Button onclick={() => cargar()} icon={RotateCcw}>Reintentar</Button>
+		</div>
+	{:else}
+		<label class="buscar">
+			<Search size={16} aria-hidden="true" />
+			<input type="search" bind:value={q} oninput={() => (pagina = 1)} placeholder="Buscar por nombre o usuario"
+				aria-label="Buscar usuario" />
+		</label>
 
-    {#if sinPermiso}
-        <div class="rounded-lg border bg-neutral-50 p-8 text-center text-sm text-neutral-600">
-            <p class="font-medium">Esta pantalla es para quien administra todos los locales.</p>
-            <p class="mt-1 text-xs">
-                Si necesitas cambiar los accesos de alguien, pideselo a quien lleva Recursos Humanos.
-            </p>
-        </div>
-    {:else}
-        {#if error}
-            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
-        {/if}
-        {#if aviso}
-            <div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{aviso}</div>
-        {/if}
+		<DataTable etiqueta="Usuarios" {filas} {columnas} clave={(u) => u.idusuario} {cargando} bind:pagina
+			{resaltada} {resalteN} por={10}>
+			{#snippet fila(u)}
+				<td>
+					<div class="persona">
+						<Avatar nombre={u.nombres || u.usuario || ''} />
+						<div>
+							<div class="nom">
+								{u.nombres}
+								{#if u.idusuario === yo}<Badge tono="info">Tú</Badge>{/if}
+							</div>
+							<div class="sub">{u.usuario}{u.cargo ? ` · ${u.cargo}` : ''}</div>
+						</div>
+					</div>
+				</td>
+				<td class="tenue">{u.sede_propia_nombre || '-'}</td>
+				<td>
+					{#if u.alcance === 'EMPRESA'}
+						<Badge tono="exito">Todos los locales</Badge>
+					{:else}
+						<span class="tenue">{resumenAcceso(u)}</span>
+					{/if}
+				</td>
+				<td>
+					<div class="acciones">
+						<IconButton label="Cambiar acceso de {u.nombres}" icon={Pencil} onclick={() => abrir(u)} />
+					</div>
+				</td>
+			{/snippet}
+			{#snippet vacio()}
+				{#if q.trim()}
+					Nadie coincide con "{q.trim()}".
+				{:else}
+					No hay usuarios todavía.
+				{/if}
+			{/snippet}
+		</DataTable>
 
-        <div class="overflow-x-auto rounded-lg border">
-            <table class="w-full text-sm">
-                <thead class="bg-neutral-50 text-left text-[11px] uppercase text-neutral-500">
-                    <tr>
-                        <th class="p-2">Usuario</th>
-                        <th class="p-2">Su local</th>
-                        <th class="p-2">Accede a</th>
-                        <th class="p-2"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each usuarios as u (u.idusuario)}
-                        <tr class="border-t hover:bg-neutral-50">
-                            <td class="p-2">
-                                {u.nombres}
-                                {#if u.idusuario === yo}
-                                    <span class="ml-1 rounded bg-sky-100 px-1.5 text-[10px] font-semibold text-sky-700">tu</span>
-                                {/if}
-                                <span class="block text-[11px] text-neutral-400">{u.usuario}{u.cargo ? ' - ' + u.cargo : ''}</span>
-                            </td>
-                            <td class="p-2 text-neutral-500">{u.sede_propia_nombre || '-'}</td>
-                            <td class="p-2 {u.alcance === 'EMPRESA' ? 'font-medium text-sky-700' : ''}">
-                                {resumen(u)}
-                            </td>
-                            <td class="p-2 text-right">
-                                <button class="btn-link text-sky-600 hover:underline"
-                                        on:click={() => abrir(u)}>Cambiar</button>
-                            </td>
-                        </tr>
-                    {:else}
-                        <tr><td colspan="4" class="p-6 text-center text-neutral-500">
-                            No hay usuarios cargados.
-                        </td></tr>
-                    {/each}
-                </tbody>
-            </table>
-        </div>
-
-        <p class="mt-3 text-xs text-neutral-500">
-            Los usuarios se crean solos la primera vez que alguien entra desde el POS, y nacen viendo
-            <strong>solo su local</strong>. Ampliarles el acceso es una decision que se toma aqui.
-        </p>
-    {/if}
+		<p class="pie-nota">
+			Los usuarios se crean solos la primera vez que alguien entra desde el POS, y empiezan viendo
+			<strong>solo su local</strong>. Darles acceso a más locales se decide aquí.
+		</p>
+	{/if}
 </div>
 
-{#if editando}
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" transition:fade={{ duration: 120 }}>
-        <div class="w-full max-w-lg rounded-xl bg-white shadow-xl">
-            <div class="border-b p-4">
-                <p class="font-semibold">{editando.nombres}</p>
-                <p class="text-xs text-neutral-500">
-                    Su local es {editando.sede_propia_nombre || 'el que tenga asignado'}.
-                </p>
-            </div>
+<Drawer bind:abierto titulo="Cambiar acceso" bloqueado={guardando}
+	subtitulo={editando ? `Su local es ${editando.sede_propia_nombre || 'el que tenga asignado'}` : ''}>
+	{#snippet cabecera()}
+		{#if editando}<Avatar nombre={editando.nombres || editando.usuario || ''} size={44} />{/if}
+	{/snippet}
+	<form id="form-acceso" class="form" onsubmit={guardar}>
+		<fieldset class="opciones">
+			<legend>¿Qué locales puede ver{editando ? ` ${editando.nombres}` : ''}?</legend>
+			{#each ALCANCES as a (a.v)}
+				<label class="opcion" class:elegida={alcance === a.v}>
+					<input type="radio" name="alcance" bind:group={alcance} value={a.v} />
+					<span>
+						<b>{a.t}</b>
+						<span class="sub">{a.d}</span>
+					</span>
+				</label>
+			{/each}
+		</fieldset>
 
-            <div class="max-h-[60vh] overflow-y-auto p-4">
-                {#if error}
-                    <div class="mb-3 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-800">{error}</div>
-                {/if}
+		{#if alcance === 'ASIGNADAS'}
+			<div class="locales ui-entra">
+				<p class="titulo-locales">Locales ({nElegidas} elegido{nElegidas === 1 ? '' : 's'})</p>
+				{#each sedes as s (s.idsede)}
+					<label class="local">
+						<input type="checkbox" bind:checked={elegidas[s.idsede]} />
+						<span class="nombre-local">
+							{s.nombre}
+							{#if editando && s.idsede === editando.sede_propia}<span class="sub">(su local)</span>{/if}
+						</span>
+						<span class="sub">{s.personal} persona{Number(s.personal) === 1 ? '' : 's'}</span>
+					</label>
+				{/each}
+				<p class="sub">
+					Su propio local se incluye siempre, aunque no lo marques: así nadie se queda sin acceso al
+					local donde trabaja por un olvido.
+				</p>
+			</div>
+		{/if}
 
-                {#each ALCANCES as a}
-                    <label class="flex cursor-pointer items-start gap-2 border-b py-3 text-sm last:border-0">
-                        <input type="radio" bind:group={alcance} value={a.v} class="mt-0.5" />
-                        <span>
-                            <b class="font-medium">{a.t}</b>
-                            <span class="block text-xs text-neutral-500">{a.d}</span>
-                        </span>
-                    </label>
-                {/each}
+		{#if bloqueoPropio}
+			<p class="aviso ui-entra">
+				No puedes quitarte a ti mismo el acceso a todos los locales: si eres el único que lo tiene, nadie
+				podría devolvértelo desde aquí.
+			</p>
+		{/if}
 
-                {#if alcance === 'ASIGNADAS'}
-                    <div class="mt-3 rounded-md border p-3">
-                        <p class="mb-2 text-[11px] font-semibold uppercase text-neutral-500">
-                            Locales ({nElegidas} elegido{nElegidas === 1 ? '' : 's'})
-                        </p>
-                        {#each sedes as s}
-                            <label class="flex items-center gap-2 border-b py-1.5 text-sm last:border-0">
-                                <input type="checkbox" bind:checked={elegidas[s.idsede]} />
-                                <span class="flex-1">
-                                    {s.nombre}
-                                    {#if s.idsede === editando.sede_propia}
-                                        <span class="text-[11px] text-neutral-400">(su local)</span>
-                                    {/if}
-                                </span>
-                                <span class="text-[11px] text-neutral-400">{s.personal} persona(s)</span>
-                            </label>
-                        {/each}
-                        <p class="mt-2 text-[11px] text-neutral-500">
-                            Su propio local se incluye siempre, aunque no lo marques: nadie deberia quedar
-                            sin acceso al local donde trabaja por un olvido.
-                        </p>
-                    </div>
-                {/if}
+		{#if errorEdit}<p class="err" role="alert">{errorEdit}</p>{/if}
+	</form>
+	{#snippet pie()}
+		<Button onclick={() => (abierto = false)} disabled={guardando}>Cancelar</Button>
+		<Button variante="primario" type="submit" form="form-acceso" cargando={guardando} disabled={bloqueoPropio}>
+			{guardando ? 'Guardando' : 'Guardar'}
+		</Button>
+	{/snippet}
+</Drawer>
 
-                {#if editando.idusuario === yo && alcance !== 'EMPRESA'}
-                    <p class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-                        No puedes quitarte a ti mismo el acceso a todos los locales: si eres el unico que
-                        lo tiene, nadie podria devolvertelo desde aqui.
-                    </p>
-                {/if}
-            </div>
+<style>
+	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
+	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+	.miga { margin: 0; font-size: 13px; color: #4B5563; }
+	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.bajada { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4B5563; }
+	.buscar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		max-width: 420px;
+		min-height: 42px;
+		padding: 0 12px;
+		border: 1px solid #D1D5DB;
+		border-radius: 10px;
+		background: #fff;
+		color: #6B7280;
+		transition: border-color var(--t-medio) var(--ease), box-shadow var(--t-medio) var(--ease);
+	}
+	.buscar:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgb(37 99 235 / .15); }
+	.buscar input {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		box-shadow: none;
+		background: transparent;
+		color: #111827;
+		font: inherit;
+	}
+	.persona { display: flex; align-items: center; gap: 12px; }
+	.nom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+	.sub { display: block; font-size: 12px; font-weight: 400; color: #4B5563; }
+	.tenue { color: #374151; }
+	.acciones { display: flex; justify-content: flex-end; gap: 6px; }
+	.pie-nota { margin: 0; font-size: 13px; line-height: 1.5; color: #4B5563; }
+	.error-carga {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px;
+		border: 1px solid #FECACA;
+		border-radius: 12px;
+		background: #FEF2F2;
+		color: #991B1B;
+	}
+	.sin-permiso {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 20px;
+		border: 1px solid #E5E7EB;
+		border-radius: 12px;
+		background: #fff;
+		color: #4B5563;
+	}
+	.sin-permiso p { margin: 0; font-size: 13px; line-height: 1.5; }
+	.sin-permiso .fuerte { margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #111827; }
 
-            <div class="flex justify-end gap-2 border-t p-4">
-                <button class="rounded-md px-4 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100"
-                        on:click={() => { editando = null; error = ''; }}>Cancelar</button>
-                <button class="rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
-                        disabled={guardando || (editando.idusuario === yo && alcance !== 'EMPRESA')}
-                        on:click={guardar}>
-                    {guardando ? 'Guardando...' : 'Guardar'}
-                </button>
-            </div>
-        </div>
-    </div>
-{/if}
+	.form { display: flex; flex-direction: column; gap: 16px; }
+	.opciones { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+	legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 500; color: #111827; }
+	.opcion {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		padding: 12px 14px;
+		border: 1px solid #E5E7EB;
+		border-radius: 10px;
+		cursor: pointer;
+		transition: border-color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
+	}
+	.opcion:hover { border-color: #9CA3AF; }
+	.opcion.elegida { border-color: var(--acento); background: var(--acento-suave); }
+	.opcion input, .local input { width: 18px; height: 18px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--acento); }
+	.locales { padding: 12px 14px; border: 1px solid #E5E7EB; border-radius: 10px; }
+	.titulo-locales { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #4B5563; }
+	.local { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid #F3F4F6; cursor: pointer; }
+	.local:last-of-type { border-bottom: 0; }
+	.nombre-local { flex: 1; min-width: 0; }
+	.nombre-local .sub { display: inline; margin-left: 4px; }
+	.locales > .sub { margin-top: 8px; line-height: 1.5; }
+	.aviso { margin: 0; padding: 12px 14px; border: 1px solid #FDE68A; border-radius: 10px; background: #FFFBEB; color: #92400E; font-size: 13px; line-height: 1.5; }
+	.err { margin: 0; color: #B91C1C; font-size: 13px; }
+</style>
