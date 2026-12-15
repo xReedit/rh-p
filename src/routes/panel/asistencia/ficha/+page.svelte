@@ -1,295 +1,324 @@
 <script lang="ts">
-    // El mes de una persona, dia por dia.
-    //
-    // POR QUE UN CALENDARIO Y NO UNA TABLA
-    // La pregunta que se contesta aqui es "que paso el martes 10", y viene de
-    // alguien que esta reclamando un descuento. Un calendario con colores se
-    // lee de un vistazo; una tabla de treinta filas hay que recorrerla entera
-    // buscando el dia.
-    //
-    // Y EL DINERO AL LADO
-    // El numero y el motivo, juntos. Un descuento sin el dia que lo origino no
-    // se puede discutir, y el que tiene que explicarlo es quien atiende al
-    // trabajador.
+	// El mes de una persona, dia por dia.
+	//
+	// POR QUE UN CALENDARIO Y NO UNA TABLA
+	// La pregunta que se contesta aqui es "que paso el martes 10", y viene de
+	// alguien que esta reclamando un descuento. Un calendario con colores se
+	// lee de un vistazo; una tabla de treinta filas hay que recorrerla entera
+	// buscando el dia. Tocar un dia muestra su detalle (en celular no hay "pasar
+	// el mouse").
+	//
+	// Y EL DINERO AL LADO
+	// El numero y el motivo, juntos. Un descuento sin el dia que lo origino no
+	// se puede discutir, y el que tiene que explicarlo es quien atiende al
+	// trabajador.
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { ArrowLeft, RotateCcw, CircleCheck, Clock } from '@lucide/svelte';
+	import { getData, postDataJSON } from '$root/services/httpClient.services';
+	import Button from '$root/lib/ui/Button.svelte';
+	import Field from '$root/lib/ui/Field.svelte';
+	import StatCard from '$root/lib/ui/StatCard.svelte';
+	import { huecos, detalle, soles, horasTxt, leyenda, TITULO } from './ficha-asistencia';
 
-    import { onMount } from 'svelte';
-    import { page } from '$app/stores';
-    import { fade } from 'svelte/transition';
-    import { getData, postDataJSON } from '$root/services/httpClient.services';
-    import Preload from '$root/components/Preload.svelte';
+	const DIAS_CAB = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-    let isPreloadShow = true;
-    let error = '';
+	let idcolaborador = $state(0);
+	let personal: any[] = $state([]);
+	let periodo = $state('');
+	let periodos: any[] = $state([]);
+	let ficha: any = $state(null);
 
-    let idcolaborador = 0;
-    let personal: any[] = [];
-    let periodo = '';
-    let periodos: any[] = [];
-    let ficha: any = null;
-    let cargando = false;
+	let iniciando = $state(true);
+	let errorInicio = $state('');
+	let cargando = $state(false);
+	let error = $state('');
+	let elegido: any = $state(null);
 
-    onMount(async () => {
-        idcolaborador = Number($page.url.searchParams.get('id')) || 0;
+	const hueco = $derived(ficha ? huecos(ficha.desde) : 0);
+	const enLeyenda = $derived(ficha ? leyenda(ficha.dias) : []);
+	const r = $derived(cargando || !ficha ? null : ficha.resumen);
 
-        await Promise.all([cargarPersonal(), cargarPeriodos()]);
-        isPreloadShow = false;
+	onMount(() => {
+		idcolaborador = Number(page.url.searchParams.get('id')) || 0;
+		iniciar();
+	});
 
-        if (!idcolaborador && personal.length) { idcolaborador = personal[0].idcolaborador; }
-        if (idcolaborador) { await cargar(); }
-    });
+	async function iniciar() {
+		iniciando = true;
+		errorInicio = '';
+		// Sin red, fetch tira un error en ingles: ese no se muestra.
+		const [rp, rc] = await Promise.all([
+			getData('asistencia-rrhh', 'personal').catch(() => null),
+			getData('asistencia-rrhh', 'planilla/configuracion').catch(() => null)
+		]);
+		if (rp?.success) personal = rp.datos.personal || [];
+		if (rc?.success) {
+			periodos = rc.datos.periodos || [];
+			periodo = periodos.length ? periodos[0].clave : '';
+		}
+		iniciando = false;
+		if (!rp?.success || !rc?.success) {
+			errorInicio = `${rp?.error || rc?.error || 'No se pudo cargar el personal o los periodos'}. Revisa tu conexión e intenta otra vez.`;
+			return;
+		}
+		if (!idcolaborador && personal.length) idcolaborador = personal[0].idcolaborador;
+		if (idcolaborador) await cargar();
+	}
 
-    async function cargarPersonal() {
-        try {
-            const r = await getData('asistencia-rrhh', 'personal');
-            if (r?.success) { personal = r.datos.personal || []; }
-        } catch (e: any) { error = e.message; }
-    }
-
-    async function cargarPeriodos() {
-        try {
-            const r = await getData('asistencia-rrhh', 'planilla/configuracion');
-            if (r?.success) {
-                periodos = r.datos.periodos || [];
-                periodo = periodos.length ? periodos[0].clave : '';
-            }
-        } catch (e: any) { error = e.message; }
-    }
-
-    async function cargar() {
-        if (!idcolaborador) { return; }
-        cargando = true;
-        error = '';
-        try {
-            const r = await postDataJSON('asistencia-rrhh', 'asistencia/ficha',
-                { idcolaborador, periodo });
-            if (!r?.success) { throw new Error(r?.error || 'No se pudo cargar'); }
-            ficha = r.datos;
-        } catch (e: any) {
-            error = e.message;
-            ficha = null;
-        }
-        cargando = false;
-    }
-
-    // --- el calendario ------------------------------------------------------
-
-    const DIAS_CAB = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
-    /**
-     * Cuantas celdas vacias van antes del dia 1.
-     *
-     * La semana arranca en lunes, pero getUTCDay() cuenta desde el domingo: sin
-     * este corrimiento, todo el mes queda un dia desfasado.
-     */
-    $: huecos = ficha
-        ? (new Date(ficha.desde + 'T00:00:00Z').getUTCDay() + 6) % 7
-        : 0;
-
-    const COLOR: Record<string, string> = {
-        ASISTIO:     'bg-emerald-500 text-white',
-        TARDANZA:    'bg-amber-500 text-white',
-        FALTA:       'bg-red-500 text-white',
-        SIN_SALIDA:  'bg-orange-400 text-white',
-        JUSTIFICADO: 'bg-sky-500 text-white',
-        DESCANSO:    'bg-neutral-200 text-neutral-500',
-        PENDIENTE:   'bg-white text-neutral-400 border border-dashed'
-    };
-
-    const TITULO: Record<string, string> = {
-        ASISTIO: 'Asistio', TARDANZA: 'Tardanza', FALTA: 'Falta',
-        SIN_SALIDA: 'Entro y no marco salida', JUSTIFICADO: 'Justificado',
-        DESCANSO: 'Descanso', PENDIENTE: 'Todavia no cierra'
-    };
-
-    /** Lo que se ve al pasar el mouse: el dia entero en una linea. */
-    function detalle(d: any): string {
-        const p = [`${d.fecha} - ${TITULO[d.estado]}`];
-        if (d.entrada) { p.push(`Entrada ${d.entrada}${d.salida ? ' · Salida ' + d.salida : ''}`); }
-        if (d.tardanza_min) { p.push(`${d.tardanza_min} min tarde`); }
-        if (d.horas) { p.push(`${d.horas} h trabajadas`); }
-        if (d.sobretiempo_min) { p.push(`${d.sobretiempo_min} min extra`); }
-        if (d.feriado) { p.push(`Feriado: ${d.feriado}`); }
-        if (d.descanso_trabajado) { p.push('Vino en su dia de descanso'); }
-        if (d.motivo) { p.push(d.motivo); }
-        return p.join('\n');
-    }
-
-    const soles = (n: number) =>
-        'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    const horasTxt = (min: number) => {
-        if (!min) { return '0 h'; }
-        const h = Math.floor(min / 60), m = min % 60;
-        return m ? `${h}.${Math.round(m / 6)} h` : `${h} h`;
-    };
-
-    /** Solo los estados que de verdad aparecen este mes. */
-    $: leyenda = ficha
-        ? ['ASISTIO', 'TARDANZA', 'FALTA', 'SIN_SALIDA', 'JUSTIFICADO', 'DESCANSO', 'PENDIENTE']
-            .filter(e => ficha.dias.some((d: any) => d.estado === e))
-        : [];
+	// Si se cambia rapido de persona, solo vale la ultima respuesta.
+	let pedido = 0;
+	async function cargar() {
+		if (!idcolaborador) return;
+		const mio = ++pedido;
+		cargando = true;
+		error = '';
+		elegido = null;
+		const res = await postDataJSON('asistencia-rrhh', 'asistencia/ficha', { idcolaborador, periodo }).catch(() => null);
+		if (mio !== pedido) return;
+		if (res?.success) {
+			ficha = res.datos;
+		} else {
+			error = `${res?.error || 'No se pudo cargar su asistencia'}. Revisa tu conexión e intenta otra vez.`;
+			ficha = null;
+		}
+		cargando = false;
+	}
 </script>
 
 <svelte:head><title>Asistencia por trabajador</title></svelte:head>
 
-<div in:fade class="p-5">
-    <Preload isLoading={isPreloadShow} />
+<div class="pagina">
+	<a class="volver" href="/panel/asistencia"><ArrowLeft size={16} aria-hidden="true" /> Asistencia</a>
 
-    <div class="mb-4 flex items-start justify-between">
-        <div>
-            <h1 class="text-xl font-bold">Asistencia por trabajador</h1>
-            <p class="text-xs text-neutral-600">El mes dia por dia, y de donde sale cada descuento.</p>
-        </div>
-        <a class="btn-link text-sm text-neutral-600 hover:underline" href="/panel/asistencia">&larr; Volver</a>
-    </div>
+	<header class="cab">
+		<p class="miga">Personas / Asistencia</p>
+		<h1>Asistencia por trabajador</h1>
+		<p class="bajada">El mes día por día, y de dónde sale cada descuento.</p>
+	</header>
 
-    {#if error}
-        <div class="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
-    {/if}
+	{#if errorInicio}
+		<div class="error-carga ui-entra" role="alert">
+			<span>{errorInicio}</span>
+			<Button onclick={iniciar} icon={RotateCcw}>Reintentar</Button>
+		</div>
+	{:else}
+		<div class="filtros">
+			<Field label="Trabajador">
+				<select bind:value={idcolaborador} onchange={cargar} disabled={iniciando}>
+					{#each personal as p}
+						<option value={p.idcolaborador}>{p.nombres} {p.apellidos || ''}</option>
+					{/each}
+				</select>
+			</Field>
+			<Field label="Periodo">
+				<select bind:value={periodo} onchange={cargar} disabled={iniciando}>
+					{#each periodos as p}
+						<option value={p.clave}>{p.etiqueta}</option>
+					{/each}
+				</select>
+			</Field>
+		</div>
 
-    <div class="mb-4 flex flex-wrap items-end gap-3 rounded-lg border p-3">
-        <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500" for="col">Trabajador</label>
-            <select id="col" bind:value={idcolaborador} on:change={cargar}
-                    class="rounded-md border px-2 py-1.5 text-sm">
-                {#each personal as p}
-                    <option value={p.idcolaborador}>{p.nombres} {p.apellidos || ''}</option>
-                {/each}
-            </select>
-        </div>
-        <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500" for="per">Periodo</label>
-            <select id="per" bind:value={periodo} on:change={cargar}
-                    class="rounded-md border px-2 py-1.5 text-sm">
-                {#each periodos as p}
-                    <option value={p.clave}>{p.etiqueta}</option>
-                {/each}
-            </select>
-        </div>
-        {#if cargando}<span class="pb-2 text-xs text-neutral-500">Cargando...</span>{/if}
-    </div>
+		{#if error}
+			<div class="error-carga ui-entra" role="alert">
+				<span>{error}</span>
+				<Button onclick={cargar} icon={RotateCcw}>Reintentar</Button>
+			</div>
+		{:else if !iniciando && !personal.length}
+			<div class="vacio ui-entra">Esta sede todavía no tiene personal cargado en el módulo de asistencia.</div>
+		{:else}
+			<div class="grilla">
+				<!-- el calendario -->
+				<section class="tarjeta" aria-busy={cargando || iniciando}>
+					{#if ficha && !cargando}
+						<p class="kicker">Asistencia</p>
+						<p class="titulo ui-aparece">{ficha.colaborador.nombres} · {ficha.periodo}</p>
 
-    {#if ficha}
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+						<div class="cal ui-aparece">
+							{#each DIAS_CAB as d}
+								<div class="cab-dia" aria-hidden="true">{d}</div>
+							{/each}
+							{#each Array(hueco) as _}
+								<div></div>
+							{/each}
+							{#each ficha.dias as d (d.fecha)}
+								<button type="button" class="dia e-{d.estado}" class:sel={elegido?.fecha === d.fecha}
+									title={detalle(d)} aria-label="{d.dia}: {TITULO[d.estado] ?? d.estado}"
+									aria-pressed={elegido?.fecha === d.fecha} onclick={() => (elegido = elegido?.fecha === d.fecha ? null : d)}>
+									{d.dia}
+								</button>
+							{/each}
+						</div>
 
-            <!-- el calendario -->
-            <div class="rounded-xl border bg-white p-5">
-                <p class="text-[11px] uppercase tracking-wide text-neutral-500">Asistencia</p>
-                <p class="text-lg font-bold">{ficha.colaborador.nombres} &middot; {ficha.periodo}</p>
+						{#if elegido}
+							<div class="detalle ui-entra" role="status">
+								{#each detalle(elegido).split('\n') as linea, i}
+									<p class:fuerte={i === 0}>{linea}</p>
+								{/each}
+							</div>
+						{:else}
+							<p class="pista">Toca un día para ver qué pasó.</p>
+						{/if}
 
-                <div class="mt-4 grid grid-cols-7 gap-2">
-                    {#each DIAS_CAB as d}
-                        <div class="pb-1 text-center text-xs font-medium text-neutral-400">{d}</div>
-                    {/each}
+						<div class="leyenda">
+							{#each enLeyenda as e}
+								<span><span class="punto e-{e}"></span>{TITULO[e]}</span>
+							{/each}
+						</div>
+					{:else if cargando || iniciando}
+						<div class="ui-esqueleto" style="width: 40%; height: 18px"></div>
+						<div class="cal" style="margin-top: 16px">
+							{#each Array(35) as _}
+								<div class="ui-esqueleto celda-esq"></div>
+							{/each}
+						</div>
+					{/if}
+				</section>
 
-                    {#each Array(huecos) as _}
-                        <div></div>
-                    {/each}
+				<!-- los numeros -->
+				<div class="lado">
+					<div class="stats">
+						<StatCard titulo="Días trabajados" valor={r ? r.trabajados : null} />
+						<StatCard titulo="Días no trabajados" valor={r ? r.no_trabajados : null}
+							tono={r?.no_trabajados ? 'aviso' : 'normal'} />
+						<StatCard titulo={r?.tardanza_min ? `Tardanzas · ${r.tardanza_min} min` : 'Tardanzas'}
+							valor={r ? r.tardanzas : null} tono={r?.tardanzas ? 'aviso' : 'normal'} />
+						<StatCard titulo="Horas extra" valor={r ? horasTxt(r.sobretiempo_min) : null} />
+					</div>
 
-                    {#each ficha.dias as d}
-                        <div class="flex aspect-square items-center justify-center rounded-lg text-sm font-semibold {COLOR[d.estado]}"
-                             title={detalle(d)}>
-                            {d.dia}
-                        </div>
-                    {/each}
-                </div>
+					{#if ficha && !cargando}
+						<section class="tarjeta calculo ui-entra">
+							<h2>Cálculo del mes</h2>
+							{#if ficha.colaborador.sin_contrato}
+								<p class="nota aviso">
+									Sin contrato cargado: no se puede calcular cuánto vale su día,
+									así que no hay descuentos ni pagos que mostrar.
+								</p>
+							{:else}
+								<div class="linea">
+									<span>Descuento por tardanzas</span>
+									<span class="monto" class:ambar={ficha.calculo.desc_tardanza}>
+										{ficha.calculo.desc_tardanza ? '- ' + soles(ficha.calculo.desc_tardanza) : '-'}
+									</span>
+								</div>
+								<div class="linea">
+									<span>Descuento por faltas</span>
+									<span class="monto" class:rojo={ficha.calculo.desc_faltas}>
+										{ficha.calculo.desc_faltas ? '- ' + soles(ficha.calculo.desc_faltas) : '-'}
+									</span>
+								</div>
+								<div class="linea">
+									<span>
+										Pago de horas extra
+										{#if ficha.resumen.sobretiempo_min && !ficha.calculo.sobretiempo_se_paga}
+											<span class="chico">registradas, pero el pago no está activado</span>
+										{/if}
+									</span>
+									<span class="monto" class:violeta={ficha.calculo.pago_sobretiempo}>
+										{ficha.calculo.pago_sobretiempo ? '+ ' + soles(ficha.calculo.pago_sobretiempo) : '-'}
+									</span>
+								</div>
 
-                <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-neutral-600">
-                    {#each leyenda as e}
-                        <span class="flex items-center gap-1.5">
-                            <span class="inline-block h-2.5 w-2.5 rounded-full {COLOR[e]}"></span>
-                            {TITULO[e]}
-                        </span>
-                    {/each}
-                </div>
-            </div>
-
-            <!-- los numeros -->
-            <div class="space-y-3">
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="rounded-xl border bg-white p-4">
-                        <p class="text-3xl font-bold text-emerald-600">{ficha.resumen.trabajados}</p>
-                        <p class="text-xs text-neutral-600">Dias trabajados</p>
-                    </div>
-                    <div class="rounded-xl border bg-white p-4">
-                        <p class="text-3xl font-bold text-red-600">{ficha.resumen.no_trabajados}</p>
-                        <p class="text-xs text-neutral-600">Dias no trabajados</p>
-                    </div>
-                    <div class="rounded-xl border bg-white p-4">
-                        <p class="text-3xl font-bold text-amber-600">{ficha.resumen.tardanzas}</p>
-                        <p class="text-xs text-neutral-600">
-                            <!-- El espacio va DENTRO del bloque: Svelte recorta el
-                                 que queda justo antes de un {#if}. -->
-                            Tardanzas{#if ficha.resumen.tardanza_min}&nbsp;&middot; {ficha.resumen.tardanza_min} min{/if}
-                        </p>
-                    </div>
-                    <div class="rounded-xl border bg-white p-4">
-                        <p class="text-3xl font-bold text-violet-600">{horasTxt(ficha.resumen.sobretiempo_min)}</p>
-                        <p class="text-xs text-neutral-600">Horas extra</p>
-                    </div>
-                </div>
-
-                <div class="rounded-xl border bg-white p-4">
-                    <p class="mb-2 font-semibold">Calculo del mes</p>
-
-                    {#if ficha.colaborador.sin_contrato}
-                        <p class="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-                            Sin contrato cargado: no se puede calcular cuanto vale su dia,
-                            asi que no hay descuentos ni pagos que mostrar.
-                        </p>
-                    {:else}
-                        <div class="flex items-center justify-between border-b border-dashed py-2 text-sm">
-                            <span>Descuento por tardanzas</span>
-                            <span class="tabular-nums font-medium {ficha.calculo.desc_tardanza ? 'text-amber-600' : 'text-neutral-400'}">
-                                {ficha.calculo.desc_tardanza ? '- ' + soles(ficha.calculo.desc_tardanza) : '-'}
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between border-b border-dashed py-2 text-sm">
-                            <span>Descuento por faltas</span>
-                            <span class="tabular-nums font-medium {ficha.calculo.desc_faltas ? 'text-red-600' : 'text-neutral-400'}">
-                                {ficha.calculo.desc_faltas ? '- ' + soles(ficha.calculo.desc_faltas) : '-'}
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between border-b border-dashed py-2 text-sm">
-                            <span>
-                                Pago de horas extra
-                                {#if ficha.resumen.sobretiempo_min && !ficha.calculo.sobretiempo_se_paga}
-                                    <span class="block text-[11px] text-neutral-500">
-                                        registradas, pero el pago no esta activado
-                                    </span>
-                                {/if}
-                            </span>
-                            <span class="tabular-nums font-medium {ficha.calculo.pago_sobretiempo ? 'text-violet-700' : 'text-neutral-400'}">
-                                {ficha.calculo.pago_sobretiempo ? '+ ' + soles(ficha.calculo.pago_sobretiempo) : '-'}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center justify-between pt-2 text-sm font-semibold">
-                            <span>
-                                {#if ficha.calculo.listo}
-                                    Listo para planilla
-                                {:else if ficha.en_curso}
-                                    El periodo no cerro
-                                {:else}
-                                    Falta resolver algo
-                                {/if}
-                            </span>
-                            {#if ficha.calculo.listo}
-                                <span class="text-emerald-600">&check;</span>
-                            {:else}
-                                <span class="text-amber-600">&hellip;</span>
-                            {/if}
-                        </div>
-
-                        {#if !ficha.calculo.listo && !ficha.en_curso}
-                            <p class="mt-1 text-[11px] text-neutral-500">
-                                Hay dias con entrada y sin salida. No se sabe cuanto trabajo esos
-                                dias, y eso hay que aclararlo antes de pagar.
-                            </p>
-                        {/if}
-                    {/if}
-                </div>
-            </div>
-        </div>
-    {/if}
+								<div class="total" class:listo={ficha.calculo.listo}>
+									{#if ficha.calculo.listo}
+										<CircleCheck size={18} aria-hidden="true" /> Listo para planilla
+									{:else if ficha.en_curso}
+										<Clock size={18} aria-hidden="true" /> El periodo no cerró
+									{:else}
+										<Clock size={18} aria-hidden="true" /> Falta resolver algo
+									{/if}
+								</div>
+								{#if !ficha.calculo.listo && !ficha.en_curso}
+									<p class="chico">
+										Hay días con entrada y sin salida. No se sabe cuánto trabajó esos
+										días, y eso hay que aclararlo antes de pagar.
+									</p>
+								{/if}
+							{/if}
+						</section>
+					{/if}
+				</div>
+			</div>
+		{/if}
+	{/if}
 </div>
+
+<style>
+	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
+	.volver {
+		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+		margin-bottom: -6px; padding: 6px 8px 6px 4px; border-radius: 8px;
+		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
+		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
+	}
+	.volver:hover { color: #111827; background: #EEF0F3; }
+	.miga { margin: 0; font-size: 13px; color: #4B5563; }
+	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.bajada { margin: 6px 0 0; color: #4B5563; }
+
+	.filtros {
+		display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 280px)); gap: 12px 16px;
+		padding: 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff;
+	}
+	.error-carga {
+		display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+		padding: 16px; border: 1px solid #FECACA; border-radius: 12px; background: #FEF2F2; color: #991B1B;
+	}
+	.vacio { padding: 48px 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #4B5563; text-align: center; }
+
+	.grilla { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+	@media (min-width: 1024px) { .grilla { grid-template-columns: minmax(0, 1fr) 22rem; } }
+	.tarjeta { padding: 20px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; min-width: 0; }
+	.kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6B7280; }
+	.titulo { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+
+	.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+	.cab-dia { padding-bottom: 2px; text-align: center; font-size: 12px; font-weight: 600; color: #9CA3AF; }
+	.dia {
+		display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-width: 0;
+		margin: 0; padding: 0; border: 1px solid transparent; border-radius: 10px; box-shadow: none;
+		font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+		transition: transform var(--t-rapido) var(--ease), box-shadow var(--t-medio) var(--ease);
+	}
+	.dia:active { transform: scale(.94); }
+	.dia:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+	.dia.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111827; }
+	.celda-esq { height: auto; aspect-ratio: 1; border-radius: 10px; }
+
+	.e-ASISTIO { background: #10B981; color: #fff; }
+	.e-TARDANZA { background: #F59E0B; color: #fff; }
+	.e-FALTA { background: #EF4444; color: #fff; }
+	.e-SIN_SALIDA { background: #FB923C; color: #fff; }
+	.e-JUSTIFICADO { background: #0EA5E9; color: #fff; }
+	.e-DESCANSO { background: #E5E7EB; color: #6B7280; }
+	.e-PENDIENTE { background: #fff; color: #9CA3AF; border: 1px dashed #D1D5DB; }
+
+	.detalle { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #F9FAFB; }
+	.detalle p { margin: 0; font-size: 13px; line-height: 1.6; color: #374151; }
+	.detalle p.fuerte { font-weight: 600; color: #111827; }
+	.pista { margin: 14px 0 0; font-size: 13px; color: #6B7280; }
+	.leyenda {
+		display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; padding-top: 12px;
+		border-top: 1px solid #EEF0F3; font-size: 12px; color: #4B5563;
+	}
+	.leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+	.punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+
+	.lado { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+	.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+	.calculo h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+	.linea {
+		display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		padding: 10px 0; border-bottom: 1px dashed #E5E7EB;
+	}
+	.monto { font-weight: 600; color: #9CA3AF; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.monto.ambar { color: #B45309; }
+	.monto.rojo { color: #B91C1C; }
+	.monto.violeta { color: #6D28D9; }
+	.chico { display: block; margin: 4px 0 0; font-size: 12px; font-weight: 400; color: #6B7280; }
+	.total { display: flex; align-items: center; gap: 8px; padding-top: 12px; font-weight: 600; color: #B45309; }
+	.total.listo { color: #047857; }
+	.nota { margin: 0; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+	.nota.aviso { background: #FFFBEB; color: #92400E; }
+</style>

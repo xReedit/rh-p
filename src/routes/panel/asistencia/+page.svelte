@@ -1,584 +1,648 @@
 <script lang="ts">
-    import { ArrowLeft, FileSpreadsheet } from '@lucide/svelte';
-    // Control de Asistencia, lado Recursos Humanos.
-    //
-    // Las marcas las toma el POS (QR rotativo en el marcador, celular enrolado).
-    // Aqui SOLO se leen: es el dato que despues alimenta el descuento por
-    // tardanza en la boleta. Corregir una marca se hace en el marcador, con
-    // usuario y clave; si tambien se pudiera desde aqui habria dos caminos y
-    // uno de ellos sin esa compuerta.
+	// Control de Asistencia, lado Recursos Humanos (diseño A).
+	//
+	// Las marcas las toma el POS (QR rotativo en el marcador, celular enrolado).
+	// Aqui SOLO se leen: es el dato que despues alimenta el descuento por
+	// tardanza en la boleta. Corregir una marca se hace en el marcador, con
+	// usuario y clave; si tambien se pudiera desde aqui habria dos caminos y
+	// uno de ellos sin esa compuerta.
+	import { onMount } from 'svelte';
+	import {
+		Clock,
+		CalendarDays,
+		UserX,
+		UserRound,
+		Banknote,
+		FileSpreadsheet,
+		RotateCcw,
+		Search,
+		Eye
+	} from '@lucide/svelte';
+	import { getData } from '$root/services/httpClient.services';
+	import AlertaAusencias from '$root/components/AlertaAusencias.svelte';
+	import Button from '$root/lib/ui/Button.svelte';
+	import Field from '$root/lib/ui/Field.svelte';
+	import Segmented from '$root/lib/ui/Segmented.svelte';
+	import Badge from '$root/lib/ui/Badge.svelte';
+	import Avatar from '$root/lib/ui/Avatar.svelte';
+	import StatCard from '$root/lib/ui/StatCard.svelte';
+	import Drawer from '$root/lib/ui/Drawer.svelte';
+	import DataTable from '$root/lib/ui/DataTable.svelte';
+	import { filtrar } from '$root/lib/ui/tabla';
+	import {
+		hoyLima,
+		inicioMes,
+		rangoInvalido,
+		minutosATexto,
+		estadoDe,
+		notaDia,
+		numerar,
+		contenidoCsv,
+		lineasReporte,
+		lineasJornada
+	} from './asistencia';
 
-    import { onMount } from 'svelte';
-    import { goto } from '$app/navigation';
-    import { fade } from 'svelte/transition';
-    import { getData } from '$root/services/httpClient.services';
-    import Preload from '$root/components/Preload.svelte';
-    import AlertaAusencias from '$root/components/AlertaAusencias.svelte';
-    let isPreloadShow = true;
-    let vista: 'dia' | 'rango' | 'jornada' = 'dia';
-    let error = '';
+	type Fila = Record<string, any> & { _i: number };
 
-    // --- un dia ---
-    let fechaDia = '';
-    let dia: any = null;
+	// Dos vistas para el trabajo diario y de cierre, y el registro legal.
+	let vista = $state('dia');
+	let version = $state(0);
+	let q = $state('');
 
-    // --- rango ---
-    let desde = '';
-    let hasta = '';
-    let reporte: any = null;
-    let expandido: number | null = null;
+	const hoy = hoyLima();
+	let fechaDia = $state(hoy);
+	// Por defecto el mes en curso: es el periodo con el que se arma la planilla
+	let desde = $state(inicioMes(hoy));
+	let hasta = $state(hoy);
+	const fechasMal = $derived(rangoInvalido(desde, hasta));
 
-    // --- registro de jornada (D.S. 004-2006-TR) ---
-    let jornada: any = null;
+	const MENSAJE_RED = 'Revisa tu conexión e intenta otra vez.';
+	// Sin red, fetch tira un error en ingles: ese no se muestra.
+	const pedir = (ruta: string) => getData('asistencia-rrhh', ruta).catch(() => null);
 
-    const hoyIso = () => new Date().toISOString().slice(0, 10);
+	// ---------- un dia ----------
+	let dia: any = $state(null);
+	let cargandoDia = $state(true);
+	let errorDia = $state('');
+	let paginaDia = $state(1);
+	let pDia = 0;
 
-    onMount(async () => {
-        const h = hoyIso();
-        fechaDia = h;
-        hasta = h;
-        // Por defecto el mes en curso: es el periodo con el que se arma la planilla
-        desde = h.slice(0, 8) + '01';
-        await cargarDia();
-        isPreloadShow = false;
-    });
+	async function cargarDia() {
+		if (!fechaDia) return;
+		const mio = ++pDia;
+		cargandoDia = true;
+		errorDia = '';
+		const r = await getData('asistencia-rrhh', `dia/${fechaDia}`).catch(() => null);
+		if (mio !== pDia) return;
+		if (r?.success) {
+			dia = r.datos;
+		} else {
+			dia = null;
+			errorDia = `${r?.error || 'No se pudo cargar el día'}. ${MENSAJE_RED}`;
+		}
+		cargandoDia = false;
+		paginaDia = 1;
+		version++;
+	}
 
-    function goBack() { goto('../panel'); }
+	// ---------- rango ----------
+	let reporte: any = $state(null);
+	let cargandoRango = $state(false);
+	let errorRango = $state('');
+	let paginaRango = $state(1);
+	let pRango = 0;
 
-    async function cargarDia() {
-        error = '';
-        isPreloadShow = true;
-        try {
-            const r = await getData('asistencia-rrhh', `dia/${fechaDia}`);
-            if (!r || !r.success) { throw new Error(r?.error || 'No se pudo cargar el dia'); }
-            dia = r.datos;
-        } catch (e: any) {
-            error = e.message;
-            dia = null;
-        }
-        isPreloadShow = false;
-    }
+	async function cargarRango() {
+		if (fechasMal) return;
+		const mio = ++pRango;
+		cargandoRango = true;
+		errorRango = '';
+		const r = await getData('asistencia-rrhh', `reporte/${desde}/${hasta}`).catch(() => null);
+		if (mio !== pRango) return;
+		if (r?.success) {
+			reporte = r.datos;
+		} else {
+			reporte = null;
+			errorRango = `${r?.error || 'No se pudo cargar el reporte'}. ${MENSAJE_RED}`;
+		}
+		cargandoRango = false;
+		paginaRango = 1;
+		version++;
+	}
 
-    async function cargarRango() {
-        error = '';
-        if (desde > hasta) { error = 'La fecha inicial es posterior a la final.'; return; }
-        isPreloadShow = true;
-        try {
-            const r = await getData('asistencia-rrhh', `reporte/${desde}/${hasta}`);
-            if (!r || !r.success) { throw new Error(r?.error || 'No se pudo cargar el reporte'); }
-            reporte = r.datos;
-            expandido = null;
-        } catch (e: any) {
-            error = e.message;
-            reporte = null;
-        }
-        isPreloadShow = false;
-    }
+	// ---------- registro de jornada (D.S. 004-2006-TR) ----------
+	let jornada: any = $state(null);
+	let cargandoJornada = $state(false);
+	let errorJornada = $state('');
+	let paginaJornada = $state(1);
+	let pJornada = 0;
 
-    async function verRango() {
-        vista = 'rango';
-        if (!reporte) { await cargarRango(); }
-    }
+	async function cargarJornada() {
+		if (fechasMal) return;
+		const mio = ++pJornada;
+		cargandoJornada = true;
+		errorJornada = '';
+		const r = await getData('asistencia-rrhh', `registro-jornada/${desde}/${hasta}`).catch(() => null);
+		if (mio !== pJornada) return;
+		if (r?.success) {
+			jornada = r.datos;
+		} else {
+			jornada = null;
+			errorJornada = `${r?.error || 'No se pudo cargar el registro'}. ${MENSAJE_RED}`;
+		}
+		cargandoJornada = false;
+		paginaJornada = 1;
+		version++;
+	}
 
-    async function cargarJornada() {
-        error = '';
-        if (desde > hasta) { error = 'La fecha inicial es posterior a la final.'; return; }
-        isPreloadShow = true;
-        try {
-            const r = await getData('asistencia-rrhh', `registro-jornada/${desde}/${hasta}`);
-            if (!r?.success) { throw new Error(r?.error || 'No se pudo cargar el registro'); }
-            jornada = r.datos;
-        } catch (e: any) {
-            error = e.message;
-            jornada = null;
-        }
-        isPreloadShow = false;
-    }
+	onMount(cargarDia);
 
-    async function verJornada() {
-        vista = 'jornada';
-        if (!jornada) { await cargarJornada(); }
-    }
+	function cambiarVista(v: string) {
+		version++;
+		if (v === 'rango' && !reporte && !cargandoRango) cargarRango();
+		if (v === 'jornada' && !jornada && !cargandoJornada) cargarJornada();
+	}
 
-    /**
-     * El registro de jornada como CSV.
-     *
-     * Es el documento que se muestra en una fiscalizacion, asi que lleva la
-     * cabecera con el RUC del empleador: una planilla de horas sin decir de
-     * quien es no prueba nada.
-     */
-    function descargarJornada() {
-        if (!jornada) { return; }
-        const e = jornada.empleador;
-        const lineas = [
-            `Registro de control de asistencia (D.S. 004-2006-TR)`,
-            `Empleador;${limpiar(e.razon_social)}`,
-            `RUC;${limpiar(e.ruc)}`,
-            `Establecimiento;${limpiar(e.sede)};${limpiar(e.direccion)}`,
-            `Periodo;${jornada.desde};${jornada.hasta}`,
-            '',
-            ['Fecha', 'Trabajador', 'DNI', 'Area', 'Entrada', 'Salida',
-             'Horas', 'Tardanza (min)', 'Registro', 'Observacion'].join(';')
-        ];
-        for (const f of jornada.filas) {
-            lineas.push([
-                f.fecha, limpiar(f.nombres), limpiar(f.dni), limpiar(f.area),
-                f.hora_entrada || '', f.hora_salida || '',
-                f.horas !== null ? String(f.horas).replace('.', ',') : '',
-                f.tardanza_min ?? '', f.metodo || '', limpiar(f.observacion)
-            ].join(';'));
-        }
-        bajarCsv(lineas, `registro_jornada_${jornada.desde}_a_${jornada.hasta}.csv`);
-    }
+	function buscar() {
+		paginaDia = paginaRango = paginaJornada = 1;
+	}
 
-    function minutosATexto(min: number) {
-        if (!min) { return '0'; }
-        if (min < 60) { return `${min} min`; }
-        const h = Math.floor(min / 60), m = min % 60;
-        // "3 h", no "3 h 0 min": el cero no agrega nada y hace mas lenta la
-        // lectura de una columna que se recorre de arriba abajo.
-        return m ? `${h} h ${m} min` : `${h} h`;
-    }
+	// ---------- tablas ----------
+	const porNombre = (f: Fila) => [f.nombres, f.dni, f.area];
+	const filasDia = $derived(filtrar(numerar(dia?.filas ?? []), q, porNombre));
+	const filasRango = $derived(filtrar(numerar(reporte?.filas ?? []), q, porNombre));
+	const filasJornada = $derived(filtrar(numerar(jornada?.filas ?? []), q, porNombre));
 
-    const ESTADOS: any = {
-        COMPLETO:    { txt: 'Completo',     clase: 'text-green-700' },
-        PRESENTE:    { txt: 'Presente',     clase: 'text-green-700' },
-        INCOMPLETO:  { txt: 'Sin salida',   clase: 'text-red-600' },
-        FALTA:       { txt: 'Falta',        clase: 'text-red-600 font-semibold' },
-        PENDIENTE:   { txt: 'No llego aun', clase: 'text-neutral-400' },
-        LIBRE:       { txt: 'Dia libre',    clase: 'text-neutral-400' },
-        SIN_HORARIO: { txt: 'Sin horario',  clase: 'text-neutral-400' }
-    };
+	const COL_DIA = [
+		{ titulo: 'Colaborador' },
+		{ titulo: 'Área' },
+		{ titulo: 'Horario' },
+		{ titulo: 'Entrada' },
+		{ titulo: 'Salida' },
+		{ titulo: 'Horas', derecha: true },
+		{ titulo: 'Estado' }
+	];
+	const COL_RANGO = [
+		{ titulo: 'Colaborador' },
+		{ titulo: 'Área' },
+		{ titulo: 'Días', derecha: true },
+		{ titulo: 'Asistió', derecha: true },
+		{ titulo: 'Tardanzas', derecha: true },
+		{ titulo: 'Min. tarde', derecha: true },
+		{ titulo: 'Faltas', derecha: true },
+		{ titulo: 'Sin salida', derecha: true },
+		{ titulo: 'Descanso', derecha: true },
+		{ titulo: 'Feriado', derecha: true },
+		{ titulo: 'Pagados', derecha: true },
+		{ titulo: 'Horas', derecha: true },
+		{ titulo: 'Extra', derecha: true },
+		{ titulo: 'Acciones', oculto: true, derecha: true }
+	];
+	const COL_JORNADA = [
+		{ titulo: 'Fecha' },
+		{ titulo: 'Trabajador' },
+		{ titulo: 'DNI' },
+		{ titulo: 'Área' },
+		{ titulo: 'Entrada' },
+		{ titulo: 'Salida' },
+		{ titulo: 'Horas', derecha: true },
+		{ titulo: 'Tarde', derecha: true },
+		{ titulo: 'Registro' },
+		{ titulo: 'Observación' }
+	];
 
-    // Se arman por codigo de caracter: son justo los que se rompen al pasar
-    // por capas de escapado, y un BOM invisible en el codigo no se revisa.
-    const CRLF = String.fromCharCode(13, 10);
-    const BOM = String.fromCharCode(0xFEFF);
+	// ---------- dias de una persona (antes se abria debajo de su fila) ----------
+	let viendoDias = $state(false);
+	let deQuien: Fila | null = $state(null);
 
-    /** El separador dentro de un campo romperia las columnas. */
-    const limpiar = (v: any) => ((v === null || v === undefined) ? '' : String(v)).replace(/[;\u000d\u000a]/g, ' ');
+	function verDias(f: Fila) {
+		deQuien = f;
+		viendoDias = true;
+	}
 
-    /**
-     * Baja un CSV para Excel en espanol.
-     *
-     * BOM + punto y coma + CRLF: sin el BOM, Excel en Windows abre las tildes
-     * como basura; con coma como separador parte los decimales en dos columnas
-     * porque la configuracion regional usa coma decimal.
-     */
-    function bajarCsv(lineas: string[], nombre: string) {
-        const blob = new Blob([BOM + lineas.join(CRLF)], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = nombre;
-        a.click();
-        URL.revokeObjectURL(a.href);
-    }
+	// ---------- Excel ----------
+	/**
+	 * Baja un CSV para Excel en espanol (BOM + punto y coma + CRLF, ver asistencia.ts).
+	 */
+	function bajarCsv(lineas: string[], nombre: string) {
+		const blob = new Blob([contenidoCsv(lineas)], { type: 'text/csv;charset=utf-8;' });
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = nombre;
+		a.click();
+		URL.revokeObjectURL(a.href);
+	}
 
-    function descargarCsv() {
-        if (!reporte) { return; }
+	function descargarCsv() {
+		if (!reporte) return;
+		bajarCsv(lineasReporte(reporte), `asistencia_${reporte.desde}_a_${reporte.hasta}.csv`);
+	}
 
-        const cab = ['Colaborador', 'DNI', 'Area', 'Dias esperados', 'Asistencias',
-                     'Tardanzas', 'Minutos tarde', 'Faltas', 'Dias sin salida',
-                     'Descansos trabajados', 'Feriados trabajados',
-                     'Dias pagados sin trabajar', 'Dias sin goce',
-                     'Marcas manuales', 'Horas trabajadas', 'Minutos extra'];
+	function descargarJornada() {
+		if (!jornada) return;
+		bajarCsv(lineasJornada(jornada), `registro_jornada_${jornada.desde}_a_${jornada.hasta}.csv`);
+	}
 
-        const lineas = [cab.join(';')];
-        for (const f of reporte.filas) {
-            lineas.push([
-                limpiar(f.nombres), limpiar(f.dni), limpiar(f.area),
-                f.dias_esperados, f.asistencias, f.tardanzas, f.tardanza_min_total,
-                f.faltas, f.dias_incompletos,
-                f.descansos_trabajados, f.feriados_trabajados,
-                f.dias_pagados_sin_trabajar, f.dias_sin_goce,
-                f.marcas_manuales,
-                // Coma decimal, que es lo que espera el Excel en espanol
-                String(f.horas_trabajadas).replace('.', ','),
-                // En minutos y no como texto: en el CSV esto se suma.
-                f.sobretiempo_min
-            ].join(';'));
-        }
-        bajarCsv(lineas, `asistencia_${reporte.desde}_a_${reporte.hasta}.csv`);
-    }
+	const num = (v: any) => (v ? v : '-');
 </script>
 
-<div in:fade class="max-w-6xl m-auto p-4">
-    <Preload isLoading={isPreloadShow} />
+<svelte:head><title>Control de asistencia</title></svelte:head>
 
-    <div class="flex items-center justify-between pb-3">
-        <div>
-            <p class="text-xl font-bold">Control de Asistencia</p>
-            <p class="text-xs text-neutral-600">
-                Las marcas las registra el personal desde el POS. Aqui se consultan para la planilla.
-            </p>
-        </div>
-        <div class="flex items-center gap-3">
-            <button class="rounded-md border px-3 py-1 text-sm hover:bg-neutral-50"
-                    on:click={() => goto('asistencia/horarios')}>Horarios</button>
-            <button class="rounded-md border px-3 py-1 text-sm hover:bg-neutral-50"
-                    on:click={() => goto('asistencia/calendario')}>Calendario</button>
-            <button class="rounded-md border px-3 py-1 text-sm hover:bg-neutral-50"
-                    on:click={() => goto('asistencia/ausencias')}>Ausencias</button>
-            <button class="rounded-md border px-3 py-1 text-sm hover:bg-neutral-50"
-                    on:click={() => goto('asistencia/ficha')}>Por trabajador</button>
-            <button class="rounded-md bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-700"
-                    on:click={() => goto('asistencia/planilla')}>A la boleta</button>
-            <button class="btn-link text-sm text-neutral-600 hover:text-black" on:click={goBack}>
-                <ArrowLeft size={16} /> Volver
-            </button>
-        </div>
-    </div>
+{#snippet estado(codigo: string)}
+	{@const e = estadoDe(codigo)}
+	{#if e.tono === 'peligro'}
+		<span class="chip-falta"><span class="pt" aria-hidden="true"></span>{e.txt}</span>
+	{:else}
+		<Badge tono={e.tono}>{e.txt}</Badge>
+	{/if}
+{/snippet}
 
-    <!-- Dos vistas, un control segmentado: el dia para el seguimiento diario,
-         el rango para cerrar la planilla -->
-    <div class="inline-flex bg-neutral-100 rounded-lg p-1 mb-4">
-        <button class="px-4 py-1.5 text-sm font-medium rounded-md {vista === 'dia' ? 'bg-white shadow-sm' : 'text-neutral-500'}"
-                on:click={() => (vista = 'dia')}>Por dia</button>
-        <button class="px-4 py-1.5 text-sm font-medium rounded-md {vista === 'rango' ? 'bg-white shadow-sm' : 'text-neutral-500'}"
-                on:click={verRango}>Reporte del periodo</button>
-        <button class="px-4 py-1.5 text-sm font-medium rounded-md {vista === 'jornada' ? 'bg-white shadow-sm' : 'text-neutral-500'}"
-                on:click={verJornada}>Registro de jornada</button>
-    </div>
+{#snippet fechas(textoBoton: string, accion: () => void, cargando: boolean)}
+	<div class="f-fecha">
+		<Field label="Desde"><input type="date" bind:value={desde} /></Field>
+	</div>
+	<div class="f-fecha">
+		<Field label="Hasta" error={fechasMal ? 'Tiene que ser igual o después de "Desde".' : ''}>
+			<input type="date" bind:value={hasta} />
+		</Field>
+	</div>
+	<div class="f-boton">
+		<Button variante="primario" onclick={accion} cargando={cargando} disabled={fechasMal}>{textoBoton}</Button>
+	</div>
+{/snippet}
 
-    <AlertaAusencias />
+{#snippet buscador()}
+	<label class="buscar">
+		<Search size={16} aria-hidden="true" />
+		<input type="search" bind:value={q} oninput={buscar} placeholder="Buscar por nombre o DNI"
+			aria-label="Buscar trabajador" />
+	</label>
+{/snippet}
 
-    {#if error}
-        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
-    {/if}
+{#snippet errorConReintento(texto: string, reintentar: () => void)}
+	<div class="error-carga ui-entra" role="alert">
+		<span>{texto}</span>
+		<Button onclick={reintentar} icon={RotateCcw}>Reintentar</Button>
+	</div>
+{/snippet}
 
-    {#if vista === 'dia'}
-        <div class="flex flex-wrap items-end gap-3 rounded-lg bg-neutral-50 border p-3 mb-4">
-            <div>
-                <p class="text-[11px] font-semibold uppercase text-neutral-500 mb-1">Dia</p>
-                <input type="date" bind:value={fechaDia} on:change={cargarDia}
-                       class="border rounded-md px-3 py-1.5 text-sm" />
-            </div>
-            {#if dia}
-                <p class="text-xs text-neutral-500 pb-2">
-                    {dia.en_curso
-                        ? `Dia en curso · las faltas se confirman cuando cierre (corte ${dia.hora_corte.slice(0, 5)})`
-                        : 'Dia cerrado'}
-                </p>
-            {/if}
-        </div>
+<div class="pagina">
+	<header class="cab">
+		<div>
+			<p class="miga">Personas / Asistencia</p>
+			<h1>Control de asistencia</h1>
+			<p class="bajada">Las marcas las registra el personal desde el POS. Aquí se consultan para la planilla.</p>
+		</div>
+		<nav class="accesos" aria-label="Más de asistencia">
+			<Button icon={Clock} href="/panel/asistencia/horarios">Horarios</Button>
+			<Button icon={CalendarDays} href="/panel/asistencia/calendario">Calendario</Button>
+			<Button icon={UserX} href="/panel/asistencia/ausencias">Ausencias</Button>
+			<Button icon={UserRound} href="/panel/asistencia/ficha">Por trabajador</Button>
+			<Button variante="primario" icon={Banknote} href="/panel/asistencia/planilla">A la boleta</Button>
+		</nav>
+	</header>
 
-        {#if dia}
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                <div class="rounded-lg bg-sky-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Personal</p>
-                    <p class="text-2xl font-semibold">{dia.resumen.personal}</p>
-                </div>
-                <div class="rounded-lg bg-green-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Presentes</p>
-                    <p class="text-2xl font-semibold">{dia.resumen.presentes}</p>
-                </div>
-                <div class="rounded-lg bg-amber-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Tardanzas</p>
-                    <p class="text-2xl font-semibold">{dia.resumen.tardanzas}</p>
-                </div>
-                <div class="rounded-lg bg-red-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">
-                        {dia.en_curso ? 'No llegaron aun' : 'Faltas'}
-                    </p>
-                    <p class="text-2xl font-semibold">
-                        {dia.en_curso ? dia.resumen.pendientes : dia.resumen.faltas}
-                    </p>
-                </div>
-            </div>
+	<AlertaAusencias />
 
-            <div class="overflow-x-auto rounded-lg border">
-                <table class="w-full text-sm">
-                    <thead class="bg-neutral-50 text-left text-[11px] uppercase text-neutral-500">
-                        <tr>
-                            <th class="p-2">Colaborador</th><th class="p-2">Area</th>
-                            <th class="p-2">Horario</th><th class="p-2">Entrada</th>
-                            <th class="p-2">Salida</th><th class="p-2 text-right">Horas</th>
-                            <th class="p-2">Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each dia.filas as f}
-                            <tr class="border-t hover:bg-neutral-50">
-                                <td class="p-2">{f.nombres}</td>
-                                <td class="p-2 text-neutral-500">{f.area || '-'}</td>
-                                <td class="p-2 text-neutral-500">{f.hora_esperada ? f.hora_esperada.slice(0, 5) : '-'}</td>
-                                <td class="p-2">
-                                    {#if f.entrada}
-                                        {f.entrada.hora}
-                                        {#if f.entrada.tardanza_min > 0}
-                                            <span class="block text-[11px] text-red-600">{f.entrada.tardanza_min} min tarde</span>
-                                        {/if}
-                                        {#if f.entrada.metodo === 'MANUAL'}
-                                            <span class="block text-[11px] text-neutral-400">manual{f.entrada.motivo ? ': ' + f.entrada.motivo : ''}</span>
-                                        {/if}
-                                    {:else}-{/if}
-                                </td>
-                                <td class="p-2">{f.salida ? f.salida.hora : '-'}</td>
-                                <td class="p-2 text-right tabular-nums">{f.horas !== null ? f.horas : '-'}</td>
-                                <td class="p-2 {ESTADOS[f.estado]?.clase || ''}">{ESTADOS[f.estado]?.txt || f.estado}</td>
-                            </tr>
-                        {:else}
-                            <tr><td colspan="7" class="p-6 text-center text-neutral-500">
-                                Esta sede todavia no tiene personal cargado en el modulo de asistencia.
-                            </td></tr>
-                        {/each}
-                    </tbody>
-                </table>
-            </div>
-        {/if}
+	<!-- El dia para el seguimiento diario, el periodo para cerrar la planilla
+	     y el registro de jornada para una fiscalizacion. -->
+	<div class="vistas">
+		<Segmented label="Qué ver" bind:valor={vista} onchange={cambiarVista}
+			opciones={[
+				{ valor: 'dia', texto: 'Por día' },
+				{ valor: 'rango', texto: 'Reporte del periodo' },
+				{ valor: 'jornada', texto: 'Registro de jornada' }
+			]} />
+	</div>
 
-    {:else}
-        <div class="flex flex-wrap items-end gap-3 rounded-lg bg-neutral-50 border p-3 mb-4">
-            <div>
-                <p class="text-[11px] font-semibold uppercase text-neutral-500 mb-1">Desde</p>
-                <input type="date" bind:value={desde} class="border rounded-md px-3 py-1.5 text-sm" />
-            </div>
-            <div>
-                <p class="text-[11px] font-semibold uppercase text-neutral-500 mb-1">Hasta</p>
-                <input type="date" bind:value={hasta} class="border rounded-md px-3 py-1.5 text-sm" />
-            </div>
-            <button class="rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
-                    on:click={cargarRango}>Ver reporte</button>
+	{#if vista === 'dia'}
+		<div class="barra">
+			<div class="f-fecha">
+				<Field label="Día"><input type="date" bind:value={fechaDia} onchange={cargarDia} /></Field>
+			</div>
+			{#if dia && !cargandoDia}
+				<!-- Sin Badge: la frase es larga y el Badge no deja cortarla (en celular se salia). -->
+				<div class="f-estado ui-aparece" class:curso={dia.en_curso}>
+					<Clock size={16} aria-hidden="true" />
+					{#if dia.en_curso}
+						<span>Día en curso: las faltas se confirman al corte de las {dia.hora_corte?.slice(0, 5)}</span>
+					{:else}
+						<span>Día cerrado</span>
+					{/if}
+				</div>
+			{/if}
+			{@render buscador()}
+		</div>
 
-            {#if reporte}
-                <button class="rounded-md border border-green-600 px-4 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50"
-                        on:click={descargarCsv}>
-                    <FileSpreadsheet size={16} /> Descargar Excel
-                </button>
-                <p class="pb-2 text-xs text-neutral-500">{reporte.dias} dia(s)</p>
-            {/if}
-        </div>
+		{#if errorDia}
+			{@render errorConReintento(errorDia, cargarDia)}
+		{:else}
+			{@const rd = cargandoDia || !dia ? null : dia.resumen}
+			<section class="stats" aria-label="Resumen del día">
+				<StatCard titulo="Personal" valor={rd ? rd.personal : null} />
+				<StatCard titulo="Presentes" valor={rd ? rd.presentes : null} />
+				<StatCard titulo="Tardanzas" valor={rd ? rd.tardanzas : null} tono={rd?.tardanzas ? 'aviso' : 'normal'} />
+				{#if dia?.en_curso}
+					<StatCard titulo="No llegaron aún" valor={rd ? rd.pendientes : null} />
+				{:else}
+					<StatCard titulo="Faltas" valor={rd ? rd.faltas : null} tono={rd?.faltas ? 'aviso' : 'normal'} />
+				{/if}
+			</section>
 
-        {#if reporte}
-            <!-- 5 tarjetas de base, 6 cuando hay horas extra. Se cuenta en la clase para
-                 que la fila quede pareja en vez de dejar un hueco. -->
-            <div class="grid grid-cols-2 gap-3 mb-4 {reporte.totales.sobretiempo_min > 0 ? 'md:grid-cols-6' : 'md:grid-cols-5'}">
-                <div class="rounded-lg bg-sky-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Asistencias</p>
-                    <p class="text-2xl font-semibold">{reporte.totales.asistencias}</p>
-                </div>
-                <div class="rounded-lg bg-amber-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Tardanzas</p>
-                    <p class="text-2xl font-semibold">{reporte.totales.tardanzas}</p>
-                </div>
-                <div class="rounded-lg bg-amber-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Minutos tarde</p>
-                    <p class="text-2xl font-semibold">{reporte.totales.tardanza_min_total}</p>
-                </div>
-                <div class="rounded-lg bg-red-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Faltas</p>
-                    <p class="text-2xl font-semibold">{reporte.totales.faltas}</p>
-                </div>
-                <div class="rounded-lg bg-green-50 p-3">
-                    <p class="text-[11px] uppercase text-neutral-500">Horas trabajadas</p>
-                    <p class="text-2xl font-semibold">{reporte.totales.horas_trabajadas}</p>
-                </div>
+			<DataTable etiqueta="Asistencia del día" filas={filasDia} columnas={COL_DIA} clave={(f) => f._i}
+				cargando={cargandoDia} {version} bind:pagina={paginaDia} por={25}>
+				{#snippet fila(f)}
+					<td>
+						<div class="persona">
+							<Avatar nombre={f.nombres || ''} />
+							<span class="nom">{f.nombres}</span>
+						</div>
+					</td>
+					<td class="tenue">{f.area || '-'}</td>
+					<td class="tenue num">{f.hora_esperada ? f.hora_esperada.slice(0, 5) : '-'}</td>
+					<td class="num">
+						{#if f.entrada}
+							{f.entrada.hora}
+							{#if f.entrada.tardanza_min > 0}
+								<span class="sub rojo">{f.entrada.tardanza_min} min tarde</span>
+							{/if}
+							{#if f.entrada.metodo === 'MANUAL'}
+								<span class="sub">manual{f.entrada.motivo ? ': ' + f.entrada.motivo : ''}</span>
+							{/if}
+						{:else}-{/if}
+					</td>
+					<td class="num">{f.salida ? f.salida.hora : '-'}</td>
+					<td class="der num">{f.horas !== null && f.horas !== undefined ? f.horas : '-'}</td>
+					<td>{@render estado(f.estado)}</td>
+				{/snippet}
+				{#snippet vacio()}
+					{#if q.trim()}
+						Nadie coincide con "{q.trim()}". Prueba solo con el apellido.
+					{:else}
+						Esta sede todavía no tiene personal cargado en el módulo de asistencia.
+					{/if}
+				{/snippet}
+			</DataTable>
+		{/if}
+	{:else if vista === 'rango'}
+		<div class="barra">
+			{@render fechas('Ver reporte', cargarRango, cargandoRango)}
+			{#if reporte && !cargandoRango}
+				<div class="f-boton ui-aparece">
+					<Button icon={FileSpreadsheet} onclick={descargarCsv}>Descargar Excel</Button>
+				</div>
+				<p class="f-nota">{reporte.dias} día(s)</p>
+			{/if}
+		</div>
 
-                <!-- Solo si hay. Una tarjeta en cero todos los meses ocupa
-                     lugar y no dice nada; cuando aparece, se mira. -->
-                {#if reporte.totales.sobretiempo_min > 0}
-                    <div class="rounded-lg bg-violet-50 p-3">
-                        <p class="text-[11px] uppercase text-neutral-500">Horas extra</p>
-                        <p class="text-2xl font-semibold">{minutosATexto(reporte.totales.sobretiempo_min)}</p>
-                    </div>
-                {/if}
-            </div>
+		{#if errorRango}
+			{@render errorConReintento(errorRango, cargarRango)}
+		{:else}
+			{@const t = cargandoRango || !reporte ? null : reporte.totales}
+			<section class="stats" aria-label="Totales del periodo">
+				<StatCard titulo="Asistencias" valor={t ? t.asistencias : null} />
+				<StatCard titulo="Tardanzas" valor={t ? t.tardanzas : null} tono={t?.tardanzas ? 'aviso' : 'normal'} />
+				<StatCard titulo="Minutos tarde" valor={t ? t.tardanza_min_total : null} />
+				<StatCard titulo="Faltas" valor={t ? t.faltas : null} tono={t?.faltas ? 'aviso' : 'normal'} />
+				<StatCard titulo="Horas trabajadas" valor={t ? t.horas_trabajadas : null} />
+				<!-- Solo si hay. Una tarjeta en cero todos los meses ocupa
+				     lugar y no dice nada; cuando aparece, se mira. -->
+				{#if t && t.sobretiempo_min > 0}
+					<StatCard titulo="Horas extra" valor={minutosATexto(t.sobretiempo_min)} />
+				{/if}
+			</section>
 
-            <div class="overflow-x-auto rounded-lg border">
-                <table class="w-full text-sm">
-                    <thead class="bg-neutral-50 text-left text-[11px] uppercase text-neutral-500">
-                        <tr>
-                            <th class="p-2">Colaborador</th><th class="p-2">Area</th>
-                            <th class="p-2 text-right">Dias</th><th class="p-2 text-right">Asistio</th>
-                            <th class="p-2 text-right">Tardanzas</th><th class="p-2 text-right">Min. tarde</th>
-                            <th class="p-2 text-right">Faltas</th><th class="p-2 text-right">Sin salida</th>
-                            <th class="p-2 text-right" title="Dias de descanso que vino a trabajar">Descanso</th>
-                            <th class="p-2 text-right" title="Feriados trabajados">Feriado</th>
-                            <th class="p-2 text-right" title="Vacaciones, licencia o descanso medico: no vino y se le paga igual">Pagados</th>
-                            <th class="p-2 text-right">Horas</th>
-                            <th class="p-2 text-right" title="Tiempo trabajado por encima de su jornada. Se registra siempre; se paga solo si esta activado en la configuracion de planilla.">Extra</th>
-                            <th class="p-2"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each reporte.filas as f}
-                            <tr class="border-t hover:bg-neutral-50">
-                                <td class="p-2">
-                                    <!-- El nombre lleva a su mes: es justo aqui donde uno
-                                         quiere mirar a una persona en particular. -->
-                                    <a class="text-sky-700 hover:underline"
-                                       href="/panel/asistencia/ficha?id={f.idcolaborador}">{f.nombres}</a>
-                                    {#if f.marcas_manuales > 0}
-                                        <span class="block text-[11px] text-neutral-400">{f.marcas_manuales} marca(s) manual(es)</span>
-                                    {/if}
-                                </td>
-                                <td class="p-2 text-neutral-500">{f.area || '-'}</td>
-                                <td class="p-2 text-right tabular-nums">{f.dias_esperados}</td>
-                                <td class="p-2 text-right tabular-nums">{f.asistencias}</td>
-                                <td class="p-2 text-right tabular-nums {f.tardanzas ? 'text-amber-700 font-medium' : ''}">{f.tardanzas}</td>
-                                <td class="p-2 text-right tabular-nums">{minutosATexto(f.tardanza_min_total)}</td>
-                                <td class="p-2 text-right tabular-nums {f.faltas ? 'text-red-600 font-semibold' : ''}">{f.faltas}</td>
-                                <td class="p-2 text-right tabular-nums">{f.dias_incompletos}</td>
-                                <td class="p-2 text-right tabular-nums {f.descansos_trabajados ? 'text-sky-700 font-medium' : 'text-neutral-300'}">
-                                    {f.descansos_trabajados || '-'}
-                                </td>
-                                <td class="p-2 text-right tabular-nums {f.feriados_trabajados ? 'text-sky-700 font-medium' : 'text-neutral-300'}">
-                                    {f.feriados_trabajados || '-'}
-                                </td>
-                                <td class="p-2 text-right tabular-nums {f.dias_pagados_sin_trabajar ? 'text-green-700' : 'text-neutral-300'}">
-                                    {f.dias_pagados_sin_trabajar || '-'}
-                                    {#if f.dias_sin_goce}
-                                        <span class="block text-[11px] text-red-600">+{f.dias_sin_goce} sin goce</span>
-                                    {/if}
-                                </td>
-                                <td class="p-2 text-right tabular-nums font-medium">{f.horas_trabajadas}</td>
-                                <td class="p-2 text-right tabular-nums {f.sobretiempo_min ? 'text-violet-700 font-medium' : 'text-neutral-300'}">
-                                    {f.sobretiempo_min ? minutosATexto(f.sobretiempo_min) : '-'}
-                                </td>
-                                <td class="p-2 text-right">
-                                    {#if f.detalle.length}
-                                        <button class="btn-link text-xs text-sky-600 hover:underline"
-                                                on:click={() => (expandido = expandido === f.idcolaborador ? null : f.idcolaborador)}>
-                                            {expandido === f.idcolaborador ? 'Ocultar' : 'Ver dias'}
-                                        </button>
-                                    {/if}
-                                </td>
-                            </tr>
+			{@render buscador()}
 
-                            {#if expandido === f.idcolaborador}
-                                <tr class="bg-neutral-50 border-t">
-                                    <td colspan="10" class="p-3">
-                                        <table class="w-full text-xs">
-                                            <thead class="text-left text-neutral-500">
-                                                <tr>
-                                                    <th class="pb-1">Fecha</th><th class="pb-1">Entrada</th>
-                                                    <th class="pb-1">Salida</th><th class="pb-1 text-right">Tarde</th>
-                                                    <th class="pb-1 text-right">Horas</th><th class="pb-1">Nota</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {#each f.detalle as d}
-                                                    <tr>
-                                                        <td class="py-0.5">{d.fecha}</td>
-                                                        <td class="py-0.5">{d.entrada || '-'}</td>
-                                                        <td class="py-0.5">{d.salida || '-'}</td>
-                                                        <td class="py-0.5 text-right {d.tardanza_min > 0 ? 'text-red-600' : ''}">
-                                                            {d.tardanza_min > 0 ? d.tardanza_min + ' min' : '-'}
-                                                        </td>
-                                                        <td class="py-0.5 text-right tabular-nums">{d.horas !== null ? d.horas : '-'}</td>
-                                                        <td class="py-0.5 text-[11px]">
-                                                            {#if d.descanso_trabajado}
-                                                                <span class="text-sky-700">descanso trabajado</span>
-                                                            {:else if d.categoria}
-                                                                <span class="text-green-700">{d.categoria.replace(/_/g, ' ').toLowerCase()}</span>
-                                                            {:else if d.motivo}
-                                                                <span class="text-neutral-500">{d.motivo}</span>
-                                                            {/if}
-                                                            {#if d.manual}
-                                                                <span class="text-neutral-400">manual</span>
-                                                            {/if}
-                                                        </td>
-                                                    </tr>
-                                                {/each}
-                                            </tbody>
-                                        </table>
-                                    </td>
-                                </tr>
-                            {/if}
-                        {:else}
-                            <tr><td colspan="10" class="p-6 text-center text-neutral-500">Sin datos en ese rango.</td></tr>
-                        {/each}
-                    </tbody>
-                </table>
-            </div>
+			<DataTable etiqueta="Reporte del periodo" filas={filasRango} columnas={COL_RANGO} clave={(f) => f._i}
+				cargando={cargandoRango} {version} bind:pagina={paginaRango} por={15}>
+				{#snippet fila(f)}
+					<td>
+						<!-- El nombre lleva a su mes: es justo aqui donde uno
+						     quiere mirar a una persona en particular. -->
+						<a class="enlace" href="/panel/asistencia/ficha?id={f.idcolaborador}">{f.nombres}</a>
+						{#if f.marcas_manuales > 0}
+							<span class="sub">{f.marcas_manuales} marca(s) manual(es)</span>
+						{/if}
+					</td>
+					<td class="tenue">{f.area || '-'}</td>
+					<td class="der num">{f.dias_esperados}</td>
+					<td class="der num">{f.asistencias}</td>
+					<td class="der num" class:ambar={f.tardanzas}>{f.tardanzas}</td>
+					<td class="der num">{minutosATexto(f.tardanza_min_total)}</td>
+					<td class="der num" class:rojo={f.faltas}>{f.faltas}</td>
+					<td class="der num">{f.dias_incompletos}</td>
+					<td class="der num" class:celeste={f.descansos_trabajados} class:apagado={!f.descansos_trabajados}>
+						{num(f.descansos_trabajados)}
+					</td>
+					<td class="der num" class:celeste={f.feriados_trabajados} class:apagado={!f.feriados_trabajados}>
+						{num(f.feriados_trabajados)}
+					</td>
+					<td class="der num" class:verde={f.dias_pagados_sin_trabajar} class:apagado={!f.dias_pagados_sin_trabajar}>
+						{num(f.dias_pagados_sin_trabajar)}
+						{#if f.dias_sin_goce}
+							<span class="sub rojo">+{f.dias_sin_goce} sin goce</span>
+						{/if}
+					</td>
+					<td class="der num fuerte">{f.horas_trabajadas}</td>
+					<td class="der num" class:violeta={f.sobretiempo_min} class:apagado={!f.sobretiempo_min}>
+						{f.sobretiempo_min ? minutosATexto(f.sobretiempo_min) : '-'}
+					</td>
+					<td class="der">
+						{#if f.detalle?.length}
+							<Button variante="fantasma" icon={Eye} onclick={() => verDias(f)}>Ver días</Button>
+						{/if}
+					</td>
+				{/snippet}
+				{#snippet vacio()}
+					{#if q.trim()}
+						Nadie coincide con "{q.trim()}".
+					{:else}
+						Sin datos en ese rango.
+					{/if}
+				{/snippet}
+			</DataTable>
 
-            <p class="mt-3 text-xs text-neutral-500">
-                <strong>Dias sin salida</strong> son jornadas con entrada pero sin salida marcada: no suman horas,
-                porque inventar una hora de salida seria pagar o descontar sobre un dato que nadie registro.
-            </p>
-        {/if}
-    {/if}
+			<dl class="glosario">
+				<div><dt>Sin salida</dt><dd>Jornadas con entrada pero sin salida marcada. No suman horas: inventar una hora de salida sería pagar o descontar sobre un dato que nadie registró.</dd></div>
+				<div><dt>Descanso / Feriado</dt><dd>Días de descanso o feriados que vino a trabajar.</dd></div>
+				<div><dt>Pagados</dt><dd>Vacaciones, licencia o descanso médico: no vino y se le paga igual.</dd></div>
+				<div><dt>Extra</dt><dd>Tiempo trabajado por encima de su jornada. Se registra siempre; se paga solo si está activado en la configuración de planilla.</dd></div>
+			</dl>
+		{/if}
+	{:else}
+		<!-- El documento que se muestra en una fiscalizacion. No resume nada a
+		     proposito: una fila por persona y por dia. -->
+		<div class="barra">
+			{@render fechas('Ver registro', cargarJornada, cargandoJornada)}
+			{#if jornada?.filas?.length && !cargandoJornada}
+				<div class="f-boton ui-aparece">
+					<Button icon={FileSpreadsheet} onclick={descargarJornada}>Descargar Excel</Button>
+				</div>
+			{/if}
+		</div>
 
-    {#if vista === 'jornada'}
-        <!-- El documento que se muestra en una fiscalizacion. No resume nada a
-             proposito: una fila por persona y por dia. -->
-        <div class="flex flex-wrap items-end gap-3 rounded-lg bg-neutral-50 border p-3 mb-4">
-            <div>
-                <p class="text-[11px] font-semibold uppercase text-neutral-500 mb-1">Desde</p>
-                <input type="date" bind:value={desde} class="border rounded-md px-3 py-1.5 text-sm" />
-            </div>
-            <div>
-                <p class="text-[11px] font-semibold uppercase text-neutral-500 mb-1">Hasta</p>
-                <input type="date" bind:value={hasta} class="border rounded-md px-3 py-1.5 text-sm" />
-            </div>
-            <button class="rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700"
-                    on:click={cargarJornada}>Ver registro</button>
-            {#if jornada && jornada.filas.length}
-                <span class="flex-1"></span>
-                <button class="rounded-md border px-4 py-1.5 text-sm hover:bg-neutral-50"
-                        on:click={descargarJornada}>Descargar CSV</button>
-            {/if}
-        </div>
+		{#if errorJornada}
+			{@render errorConReintento(errorJornada, cargarJornada)}
+		{:else}
+			<section class="empleador" aria-busy={cargandoJornada}>
+				<h2>Registro de control de asistencia</h2>
+				<p class="sub">D.S. 004-2006-TR · se conserva 5 años</p>
+				{#if jornada && !cargandoJornada}
+					<dl class="datos ui-aparece">
+						<div><dt>Empleador</dt><dd>{jornada.empleador.razon_social}</dd></div>
+						<div><dt>RUC</dt><dd>{jornada.empleador.ruc || '-'}</dd></div>
+						<div><dt>Establecimiento</dt><dd>{jornada.empleador.sede}</dd></div>
+						<div><dt>Dirección</dt><dd>{jornada.empleador.direccion || '-'}</dd></div>
+					</dl>
+					<p class="sub">
+						{jornada.totales.registros} registro(s) · {jornada.totales.personas} persona(s) · {jornada.totales.horas} horas
+					</p>
+				{:else}
+					<div class="ui-esqueleto" style="width: 60%; margin-top: 12px"></div>
+					<div class="ui-esqueleto" style="width: 40%; margin-top: 10px"></div>
+				{/if}
+			</section>
 
-        {#if jornada}
-            <div class="mb-4 rounded-lg border p-4 text-sm">
-                <p class="font-semibold">Registro de control de asistencia</p>
-                <p class="text-xs text-neutral-500">D.S. 004-2006-TR &middot; se conserva 5 anos</p>
-                <div class="mt-2 grid gap-1 sm:grid-cols-2">
-                    <p><span class="text-neutral-500">Empleador:</span> {jornada.empleador.razon_social}</p>
-                    <p><span class="text-neutral-500">RUC:</span> {jornada.empleador.ruc || '-'}</p>
-                    <p><span class="text-neutral-500">Establecimiento:</span> {jornada.empleador.sede}</p>
-                    <p><span class="text-neutral-500">Direccion:</span> {jornada.empleador.direccion || '-'}</p>
-                </div>
-                <p class="mt-2 text-xs text-neutral-500">
-                    {jornada.totales.registros} registro(s) &middot; {jornada.totales.personas} persona(s) &middot;
-                    {jornada.totales.horas} horas
-                </p>
-            </div>
+			{@render buscador()}
 
-            <div class="overflow-x-auto rounded-lg border">
-                <table class="w-full text-sm">
-                    <thead class="bg-neutral-50 text-left text-[11px] uppercase text-neutral-500">
-                        <tr>
-                            <th class="p-2">Fecha</th><th class="p-2">Trabajador</th>
-                            <th class="p-2">DNI</th><th class="p-2">Area</th>
-                            <th class="p-2">Entrada</th><th class="p-2">Salida</th>
-                            <th class="p-2 text-right">Horas</th>
-                            <th class="p-2 text-right">Tarde</th>
-                            <th class="p-2">Registro</th><th class="p-2">Observacion</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each jornada.filas as j}
-                            <tr class="border-t hover:bg-neutral-50">
-                                <td class="p-2 tabular-nums">{j.fecha}</td>
-                                <td class="p-2">{j.nombres}</td>
-                                <td class="p-2 tabular-nums text-neutral-500">{j.dni || '-'}</td>
-                                <td class="p-2 text-neutral-500">{j.area || '-'}</td>
-                                <td class="p-2 tabular-nums">{j.hora_entrada || '-'}</td>
-                                <td class="p-2 tabular-nums">{j.hora_salida || '-'}</td>
-                                <td class="p-2 text-right tabular-nums">{j.horas !== null ? j.horas : '-'}</td>
-                                <td class="p-2 text-right tabular-nums {j.tardanza_min ? 'text-red-600' : 'text-neutral-300'}">
-                                    {j.tardanza_min ? j.tardanza_min : '-'}
-                                </td>
-                                <td class="p-2 text-[11px] text-neutral-500">{j.metodo || '-'}</td>
-                                <td class="p-2 text-[11px] {j.observacion === 'Falta' ? 'text-red-600' : 'text-neutral-600'}">
-                                    {j.observacion || ''}
-                                </td>
-                            </tr>
-                        {:else}
-                            <tr><td colspan="10" class="p-6 text-center text-neutral-500">
-                                No hay registros en ese periodo.
-                            </td></tr>
-                        {/each}
-                    </tbody>
-                </table>
-            </div>
+			<DataTable etiqueta="Registro de jornada" filas={filasJornada} columnas={COL_JORNADA} clave={(f) => f._i}
+				cargando={cargandoJornada} {version} bind:pagina={paginaJornada} por={20}>
+				{#snippet fila(j)}
+					<td class="num">{j.fecha}</td>
+					<td>{j.nombres}</td>
+					<td class="tenue num">{j.dni || '-'}</td>
+					<td class="tenue">{j.area || '-'}</td>
+					<td class="num">{j.hora_entrada || '-'}</td>
+					<td class="num">{j.hora_salida || '-'}</td>
+					<td class="der num">{j.horas !== null && j.horas !== undefined ? j.horas : '-'}</td>
+					<td class="der num" class:rojo={j.tardanza_min} class:apagado={!j.tardanza_min}>{num(j.tardanza_min)}</td>
+					<td class="tenue chico">{j.metodo || '-'}</td>
+					<td class="chico" class:rojo={j.observacion === 'Falta'}>{j.observacion || ''}</td>
+				{/snippet}
+				{#snippet vacio()}
+					{#if q.trim()}
+						Nadie coincide con "{q.trim()}".
+					{:else}
+						No hay registros en ese periodo.
+					{/if}
+				{/snippet}
+			</DataTable>
 
-            <p class="mt-3 text-xs text-neutral-500">
-                <strong>Registro</strong> dice como se tomo la marca. Una puesta a mano por un tercero
-                no prueba lo mismo que una que hizo el propio trabajador, y la norma lo distingue.
-            </p>
-        {/if}
-    {/if}
+			<p class="pie-nota">
+				<strong>Registro</strong> dice cómo se tomó la marca. Una puesta a mano por un tercero
+				no prueba lo mismo que una que hizo el propio trabajador, y la norma lo distingue.
+			</p>
+		{/if}
+	{/if}
 </div>
+
+<Drawer bind:abierto={viendoDias} titulo={deQuien ? `Días de ${deQuien.nombres}` : 'Días'}
+	subtitulo={reporte ? `Del ${reporte.desde} al ${reporte.hasta}` : ''}>
+	{#snippet cabecera()}
+		{#if deQuien}<Avatar nombre={deQuien.nombres || ''} size={44} />{/if}
+	{/snippet}
+	{#if deQuien}
+		<ul class="dias">
+			{#each deQuien.detalle as d}
+				{@const nota = notaDia(d)}
+				<li>
+					<div class="d-cab">
+						<span class="fuerte num">{d.fecha}</span>
+						{#if d.tardanza_min > 0}<span class="rojo chico">{d.tardanza_min} min tarde</span>{/if}
+					</div>
+					<div class="d-horas num">
+						<span>Entrada {d.entrada || '-'}</span>
+						<span>Salida {d.salida || '-'}</span>
+						<span>{d.horas !== null && d.horas !== undefined ? d.horas + ' h' : '- h'}</span>
+					</div>
+					{#if nota}<div class="sub">{nota}</div>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#snippet pie()}
+		{#if deQuien}
+			<Button href="/panel/asistencia/ficha?id={deQuien.idcolaborador}" icon={CalendarDays}>Ver su mes</Button>
+		{/if}
+		<Button variante="primario" onclick={() => (viendoDias = false)}>Listo</Button>
+	{/snippet}
+</Drawer>
+
+<style>
+	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; min-width: 0; }
+	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+	.miga { margin: 0; font-size: 13px; color: #4B5563; }
+	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.bajada { margin: 6px 0 0; color: #4B5563; }
+	.accesos { display: flex; flex-wrap: wrap; gap: 8px; }
+
+	.vistas { max-width: 100%; overflow-x: auto; }
+	.barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+	.f-fecha { width: 170px; }
+	.f-boton { display: flex; align-items: flex-end; }
+	.f-estado {
+		display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px;
+		border-radius: 10px; background: #F3F4F6; color: #4B5563; font-size: 13px; line-height: 1.4;
+	}
+	.f-estado.curso { background: #EFF6FF; color: #1D4ED8; }
+	.f-nota { margin: 0; padding-bottom: 12px; color: #4B5563; font-size: 13px; }
+	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+
+	.buscar {
+		flex: 1 1 240px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 42px;
+		padding: 0 12px;
+		border: 1px solid #D1D5DB;
+		border-radius: 10px;
+		background: #fff;
+		color: #6B7280;
+		transition: border-color var(--t-medio) var(--ease), box-shadow var(--t-medio) var(--ease);
+	}
+	.buscar:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgb(37 99 235 / .15); }
+	.buscar input {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		box-shadow: none;
+		background: transparent;
+		color: #111827;
+		font: inherit;
+	}
+
+	.error-carga {
+		display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+		padding: 16px; border: 1px solid #FECACA; border-radius: 12px; background: #FEF2F2; color: #991B1B;
+	}
+
+	.persona { display: flex; align-items: center; gap: 12px; }
+	.nom { font-weight: 600; }
+	.sub { display: block; font-size: 12px; color: #6B7280; }
+	.tenue { color: #374151; }
+	.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.der { text-align: right; }
+	.fuerte { font-weight: 600; }
+	.chico { font-size: 12px; }
+	.rojo { color: #B91C1C; font-weight: 600; }
+	.ambar { color: #B45309; font-weight: 600; }
+	.celeste { color: #0369A1; font-weight: 600; }
+	.verde { color: #047857; }
+	.violeta { color: #6D28D9; font-weight: 600; }
+	.apagado { color: #D1D5DB; }
+	.enlace { color: var(--acento); font-weight: 600; text-decoration: none; }
+	.enlace:hover { text-decoration: underline; }
+
+	.chip-falta {
+		display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+		background: #FEF2F2; color: #B91C1C; font-size: 12px; font-weight: 600; white-space: nowrap;
+	}
+	.chip-falta .pt { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+	.glosario, .datos { display: grid; gap: 8px 24px; margin: 0; }
+	.glosario { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); font-size: 13px; color: #4B5563; }
+	.glosario dt, .datos dt { font-weight: 600; color: #111827; }
+	.glosario dd, .datos dd { margin: 2px 0 0; line-height: 1.5; }
+
+	.empleador { padding: 16px 20px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; }
+	.empleador h2 { margin: 0; font-size: 15px; font-weight: 600; }
+	.empleador .sub { margin-top: 2px; }
+	.datos { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 12px 0 8px; font-size: 14px; }
+	.datos dt { font-size: 12px; font-weight: 500; color: #6B7280; }
+	.pie-nota { margin: 0; font-size: 13px; color: #4B5563; line-height: 1.5; }
+
+	.dias { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+	.dias li { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid #F3F4F6; }
+	.dias li:first-child { border-top: 0; padding-top: 0; }
+	.d-cab { display: flex; justify-content: space-between; gap: 8px; }
+	.d-horas { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #374151; font-size: 13px; }
+
+	@media (max-width: 480px) {
+		.f-fecha { width: calc(50% - 8px); }
+	}
+</style>
