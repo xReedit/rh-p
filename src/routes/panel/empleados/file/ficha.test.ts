@@ -76,9 +76,10 @@ describe('ficha: pantallas en el kit', () => {
 		expect(s).not.toContain('paper1.png');
 		expect(s).not.toContain('Preload');
 	});
-	it('el marco del panel trata la ficha como pantalla del kit', () => {
+	it('todo el panel ya esta en el kit: sin tarjeta blanca de pantallas viejas', () => {
 		const s = readFileSync(join(__dirname, '../../+layout.svelte'), 'utf-8');
-		expect(s).toContain("'/panel/empleados/file'");
+		expect(s).not.toContain('RUTAS_KIT');
+		expect(s).not.toContain('class="tarjeta"');
 	});
 });
 
