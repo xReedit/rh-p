@@ -17,19 +17,31 @@ const botonCon = (fuente: string, texto: string) => {
 describe('botones que escriben se bloquean mientras carga', () => {
     const boleta = leer('planilla/boleta-pago/+page.svelte');
 
+    // Diseño A: los botones del kit se bloquean con `cargando` (antes isPreloadShow),
+    // y el "Si, cerrar/abrir" del panel lateral tambien.
     it('Cerrar Planilla', () => {
-        expect(botonCon(boleta, 'on:click={checkCerrarPeriodo}')).toContain('disabled={isPreloadShow}');
+        expect(botonCon(boleta, 'onclick={pedirCierre}')).toContain('disabled={cargando}');
     });
 
     it('Abrir Planilla', () => {
-        expect(botonCon(boleta, 'on:click={checkAbrirPeriodo}')).toContain('disabled={isPreloadShow}');
+        expect(botonCon(boleta, 'onclick={pedirApertura}')).toContain('disabled={cargando}');
+    });
+
+    it('Confirmar cierre o apertura', () => {
+        const b = botonCon(boleta, 'onclick={guardarCierre}');
+        expect(b).toContain('disabled={cargando}');
+        expect(b).toContain('cargando={guardandoCierre}');
     });
 
     it('Guardar contrato', () => {
         expect(botonCon(leer('empleados/file/contratos/+page.svelte'), "{sel === -1 ? 'Crear contrato'")).toContain('disabled={cargando}');
     });
 
+    // Diseño A: el boton del kit se bloquea mientras lee la configuracion
+    // (disabled) y mientras calcula (cargando), igual que antes isPreloadShow.
     it('Calcular (asistencia -> planilla)', () => {
-        expect(botonCon(leer('asistencia/planilla/+page.svelte'), '>Calcular</button>')).toContain('disabled={isPreloadShow}');
+        const b = botonCon(leer('asistencia/planilla/+page.svelte'), '>Calcular</Button>');
+        expect(b).toContain('disabled={cargandoCfg}');
+        expect(b).toContain('cargando={calculando}');
     });
 });
