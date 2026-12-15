@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { fly } from 'svelte/transition'    
+	// Planilla: el marco del panel ya hace la entrada suave de la seccion.
+	let { children } = $props();
 </script>
 
-<div in:fly="{{ x: 200, duration: 200 }}">
-    <slot></slot>        
-</div>
+{@render children()}

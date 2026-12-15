@@ -1,310 +1,271 @@
 <script lang="ts">
-    import { List, Settings, Table } from '@lucide/svelte';
-	import { onMount } from "svelte";
-    import Grid from "gridjs-svelte"  
-    import { h, html, Row } from "gridjs";
-    import { es_La } from '$root/services/es_La';
-	import { getValueToken } from "$root/services/login.services";
-	import { getData } from "$root/services/httpClient.services";
-	import { fade } from "svelte/transition";
-	import { exportTableToExcel, formatCurrency, removeComaNum } from "$root/services/utils";
-	import { goto } from "$app/navigation";
-    import PanelHeader from '$root/components/PanelHeader.svelte';
+	// Planilla del periodo (diseño A): quienes tienen contrato vigente y cuanto cobran.
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { FileSpreadsheet, ReceiptText, RotateCcw, Search, Settings } from '@lucide/svelte';
+	import { getData } from '$root/services/httpClient.services';
+	import { getValueToken } from '$root/services/login.services';
+	import { exportTableToExcel } from '$root/services/utils';
+	import Button from '$root/lib/ui/Button.svelte';
+	import IconButton from '$root/lib/ui/IconButton.svelte';
+	import Avatar from '$root/lib/ui/Avatar.svelte';
+	import StatCard from '$root/lib/ui/StatCard.svelte';
+	import DataTable from '$root/lib/ui/DataTable.svelte';
+	import { avisar } from '$root/lib/ui/toast.svelte';
+	import { filtrar } from '$root/lib/ui/tabla';
+	import { soles, porUnidad } from '../montos';
+	import { CLAVE_PERIODO, periodoPorDefecto, periodoValido, cocinar, resumen } from './planilla';
 
-        
-    let keyStoragePeriodo = 'sys::periodo'
-    let data: any = []
-    let columns: any = []
-    let dataResumen = {
-        total: 0,
-        total_pagado: 0,
-        mujeres: 0,
-        hombres: 0,        
-    }
+	type Fila = Record<string, any>;
 
-    let dateNowPeriodo = ''
-    
+	let filas: Fila[] = $state([]);
+	let cargando = $state(true);
+	let errorCarga = $state('');
+	let periodo = $state('');
+	let q = $state('');
+	let pagina = $state(1);
+	let version = $state(0);
+	let descargando = $state(false);
 
-    const pagination = {
-        limit: 10
-    }
+	const nombre = (c: Fila) => `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+	const lugar = (c: Fila) => [c.nom_sede, c.ciudad_sede].filter(Boolean).join(' · ');
 
-    onMount(async () => {                
-        getPeriodoSelected()
-    })
+	const stats = $derived(cargando || errorCarga ? null : resumen(filas));
+	const visibles = $derived(filtrar(filas, q, (c) => [nombre(c), c.rol, lugar(c)]));
+	const columnas = [
+		{ titulo: 'Empleado' },
+		{ titulo: 'Lugar de trabajo' },
+		{ titulo: 'Sueldo base', derecha: true },
+		{ titulo: 'Ingresos', derecha: true },
+		{ titulo: 'Descuentos', derecha: true },
+		{ titulo: 'Aportes', derecha: true },
+		{ titulo: 'Neto a pagar', derecha: true },
+		{ titulo: 'Boleta', oculto: true, derecha: true, ancho: '64px' }
+	];
 
-    function getPeriodoSelected() {
-        const _periodoStorage = localStorage.getItem(keyStoragePeriodo)
-        if ( !_periodoStorage ) {
-            const _dateNow = new Date()
-            dateNowPeriodo = _dateNow.getFullYear() + '-' + _dateNow.getMonth().toString().padStart(2, '0')
-            localStorage.setItem(keyStoragePeriodo, dateNowPeriodo)
-        } else {
-            dateNowPeriodo = _periodoStorage
-        }
+	onMount(() => {
+		const guardado = localStorage.getItem(CLAVE_PERIODO);
+		periodo = periodoValido(guardado) ? String(guardado) : periodoPorDefecto(new Date());
+		localStorage.setItem(CLAVE_PERIODO, periodo);
+		cargar();
+	});
 
-        getAll()
-    }
+	// Si se cambia de periodo mientras carga otro, gana el ultimo pedido.
+	let pedido = 0;
+	async function cargar() {
+		if (!periodoValido(periodo)) return;
+		const n = ++pedido;
+		cargando = true;
+		errorCarga = '';
+		try {
+			const r = await getData('planilla', `byIdorg/${getValueToken('idorg')}/${periodo}-01`);
+			if (!Array.isArray(r)) throw new Error();
+			if (n !== pedido) return;
+			filas = cocinar(r).map((f, i) => ({ ...f, _k: i }));
+			pagina = 1;
+			version++;
+		} catch {
+			if (n === pedido) errorCarga = 'No se pudo traer la planilla. Revisa tu conexión e inténtalo otra vez.';
+		}
+		if (n === pedido) cargando = false;
+	}
 
-    const getAll = async () => {
-        const _idOrg = getValueToken('idorg')  
-        const _perido = dateNowPeriodo + '-01' // primer dia
-        data = await getData('planilla', `byIdorg/${_idOrg}/${_perido}`)        
-   
-        // cocinar data 
-        data.map(x => {
-            x.total_ingresos = x.total_ingresos ? x.total_ingresos : 0
-            x.total_descuentos = x.total_descuentos ? x.total_descuentos : 0
-            x.total_aportes = x.total_aportes ? x.total_aportes : 0
-            x.totales.map(i => {
-                const _importe = isNaN(parseFloat(i.importe)) ? 0 : parseFloat(i.importe)
-                switch (i.tipo) {
-                    case 1:                        
-                        x.total_ingresos += _importe
-                        break;
-                    case 2:                        
-                        x.total_descuentos += _importe
-                        break;
-                    case 3:                        
-                        x.total_aportes += _importe
-                        break;                    
-                }                
-            })         
-            
-            // neto a pagar
-            x.neto_pagar = x.total_ingresos - x.total_descuentos
-            return x
-        })
+	function cambiarPeriodo() {
+		if (!periodoValido(periodo)) return;
+		localStorage.setItem(CLAVE_PERIODO, periodo);
+		cargar();
+	}
 
-    //  columns = [
-    //         {
-    //             id: 'idcolaborador',
-    //             hidden: true
-    //         },
-    //         {
-    //             data: (row:any) => row.nom_sede + ' ' + row.ciudad_sede,
-    //             name: 'Lugar de Trabajo'
-    //         }, {
-    //             data: (row:any) => row.nombres + ' ' + row.apellidos,
-    //             name: 'Nombres',
-    //         }, {
-    //             id: 'rol',
-    //             name: 'Cargo'
-    //         }, {
-    //             id: 'unidad_remuneracion',
-    //             name: 'Periodo'
-    //         }, {
-    //             id: 'importe_remuneracion',
-    //             name: 'Sueldo Básico'
-    //         },
-    //         {
-    //             id: 'total_pagado',
-    //             name: 'Total Pagado',
-    //             formatter: (cell) => {                    
-    //                 if ( cell === '0.00') {
-    //                     return html(`<p title="cerrado" class="text-gray-500">${ICONO_HTML.lockOpen}</p>`)
-    //                 } else {
-    //                     return html(`<b>${cell} <span class="text-green-500">${ICONO_HTML.lock}</span></b>`)
-    //                 }
-    //             }
-    //         },
-    //         {
-    //             name: '',
-    //             formatter: (cell, row) => {
-    //                 return h('button', {
-    //                     className: 'btn btn-sm btn-primary mr-1',
-    //                     onClick: () => edit(row.cells[0].data)
-    //                 }, html(ICONO_HTML.list),)
-                    
-    //             }
-    //         }
-    //     ]
+	function verBoleta(c: Fila) {
+		goto(`/panel/planilla/boleta-pago?id=${c.idcolaborador}&periodo=${periodo}`);
+	}
 
-        resumenColaboradores()
-    }
-
-    function edit(item) {      
-        const id = item.idcolaborador          
-        const _url = `./boleta-pago?id=${id}&periodo=${dateNowPeriodo}`
-        goto(_url)         
-    }
-
-    
-    function resumenColaboradores() {
-        dataResumen.total = data.map(x => removeComaNum(x.importe_remuneracion)).reduce((a, b) => a + b,0)
-        dataResumen.total_pagado = data.map(x => removeComaNum(x.total_pagado)).reduce((a, b) => a + b,0)
-        dataResumen.mujeres = data.filter(x => x.sexo==='F').length
-        dataResumen.hombres = data.filter(x => x.sexo==='M').length        
-    }
-
-    function changeDatePeriodo() {        
-        localStorage.setItem(keyStoragePeriodo, dateNowPeriodo)
-        getPeriodoSelected();
-    }
-
-    function descargarTablaExcel() {
-        exportTableToExcel('tabla-planilla-excel', `planilla-${dateNowPeriodo}`)
-    }
-
+	async function descargar() {
+		descargando = true;
+		try {
+			await exportTableToExcel('tabla-planilla-excel', `planilla-${periodo}`);
+		} catch {
+			avisar('No se pudo armar el Excel. Inténtalo otra vez.', 'error');
+		}
+		descargando = false;
+	}
 </script>
-<div class="max-w-6xl m-auto p-4" in:fade>
-    <PanelHeader titulo="Planilla"
-                 bajada="Los colaboradores con contrato vigente en el periodo seleccionado."
-                 volverA="/panel">
-        <button class="btn btn-success" on:click={() => descargarTablaExcel()}>
-            <Table size={16} /> Descargar
-        </button>
-    </PanelHeader>
 
-    <!-- El periodo manda sobre toda la pantalla, asi que va arriba de la
-         tabla y no escondido dentro del titulo. -->
-    <div class="mb-4 flex flex-wrap items-end gap-3 rounded-lg border bg-neutral-50 p-3">
-        <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500"
-                   for="month-periodo">Periodo</label>
-            <input type="month" id="month-periodo" class="w-44 rounded-md border px-3 py-1.5 text-sm"
-                   bind:value={dateNowPeriodo} on:change={changeDatePeriodo}>
-        </div>
-        <span class="flex-1"></span>
-        <a class="pb-2 text-xs text-sky-600 hover:underline" href="/panel/planilla/configuracion">
-            <Settings size={16} /> Configuracion de planilla
-        </a>
-    </div>
-  
+<div class="pagina">
+	<header class="cab">
+		<div>
+			<p class="miga">Pagos / Planilla</p>
+			<h1>Planilla</h1>
+			<p class="bajada">Quienes tienen contrato vigente en el periodo y cuánto cobran.</p>
+		</div>
+		<div class="acciones-cab">
+			<Button icon={Settings} href="/panel/planilla/configuracion">Configuración</Button>
+			<Button icon={FileSpreadsheet} cargando={descargando} disabled={cargando || !!errorCarga || filas.length === 0}
+				onclick={descargar}>Descargar Excel</Button>
+		</div>
+	</header>
 
-    <table class="fs-12" id="tabla-planilla">
-        <thead>
-            <tr>
-                <th>Lugar de Trabajo</th>
-                <th>Nombres</th>            
-                <th align="right">Suledo Básico</th>
-                <th align="right">Ingresos</th>
-                <th align="right">Descuentos</th>
-                <th align="right">Aportes</th>
-                <th align="right">Neto Pagar</th>            
-            </tr>
-        </thead>
-        <tbody>
-            {#each data as item}
-                <tr>
-                    <td>
-                        <p>
-                            {item.nom_sede}
-                        </p>
-                        <p class="fs-10 fw-600">{item.ciudad_sede}</p>
-                    </td>
-                    <td>
-                        <p>
-                            {item.nombres} {item.apellidos}
-                        </p>
-                        <p class="fs-10 fw-600">{item.rol}</p>
-                    </td>                    
-                    <td align="right">{item.importe_remuneracion}</td>
-                    <td align="right">
-                        <span class="text-green-600 fw-600">{formatCurrency(item.total_ingresos)}</span>
-                    </td>
-                    <td align="right">
-                        {#if item.total_descuentos > 0}
-                        <span class="text-red-600 fw-600">{formatCurrency(item.total_descuentos)}</span>
-                        {/if}
-                    </td>
-                    <td align="right">
-                        {#if item.total_aportes > 0}
-                        <span class="text-blue-600 fw-600">{formatCurrency(item.total_aportes)}</span>
-                        {/if}
-                    </td>                    
-                    <td>
-                        <div class="flex justify-end">
-                            <p class="fw-600 text-black">
-                                {formatCurrency(item.neto_pagar)}
-                            </p>
-                            <button class="ml-2 btn btn-sm btn-primary" 
-                                on:click={() => edit(item)}
-                                title="Boleta de Pago"><List size={16} /></button>
-                        </div>
+	<section class="stats" aria-label="Resumen del periodo">
+		<StatCard titulo="Suma de sueldos base" valor={stats ? soles(stats.sueldos) : null} />
+		<StatCard titulo="Total pagado (cerrado)" valor={stats ? soles(stats.pagado) : null} />
+		<StatCard titulo="Mujeres" valor={stats?.mujeres ?? null} />
+		<StatCard titulo="Varones" valor={stats?.varones ?? null} />
+	</section>
 
-                    </td>                    
-                    <!-- <td>{formatCurrency(item.importe_remuneracion - item.total_pagado)}</td> -->
-                </tr>
-            {/each}
-        </tbody>
-    </table>
+	<div class="herramientas">
+		<label class="periodo">
+			<span>Periodo</span>
+			<input type="month" bind:value={periodo} onchange={cambiarPeriodo} aria-label="Periodo de la planilla" />
+		</label>
+		<label class="buscar">
+			<Search size={16} aria-hidden="true" />
+			<input type="search" bind:value={q} oninput={() => (pagina = 1)} placeholder="Buscar por nombre, cargo o local"
+				aria-label="Buscar en la planilla" />
+		</label>
+	</div>
 
-    <table class="fs-12" id="tabla-planilla-excel" style="display: none;">
-        <thead>
-            <tr>
-                <th>Lugar de Trabajo</th>
-                <th>Ciudad</th>
-                <th>Nombres</th>            
-                <th>Cargo</th>            
-                <th align="right">Suledo Básico</th>
-                <th align="right">Ingresos</th>
-                <th align="right">Descuentos</th>
-                <th align="right">Aportes</th>
-                <th align="right">Neto Pagar</th>            
-            </tr>
-        </thead>
-        <tbody>
-            {#each data as item}
-                <tr>
-                    <td>
-                        {item.nom_sede}
-                    </td>
-                    <td>
-                        {item.ciudad_sede}
-                    </td>
-                    <td>                        
-                        {item.nombres} {item.apellidos}                                                
-                    </td>
-                    <td>
-                        {item.rol}
-                    </td>                    
-                    <td align="right">{item.importe_remuneracion}</td>
-                    <td align="right">
-                        <span class="text-green-600 fw-600">{item.total_ingresos}</span>
-                    </td>
-                    <td align="right">
-                        {#if item.total_descuentos > 0}
-                        <span class="text-red-600 fw-600">{item.total_descuentos}</span>
-                        {/if}
-                    </td>
-                    <td align="right">
-                        {#if item.total_aportes > 0}
-                        <span class="text-blue-600 fw-600">{item.total_aportes}</span>
-                        {/if}
-                    </td>                    
-                    <td>                        
-                            <p class="fw-600 text-black">
-                                {item.neto_pagar}
-                            </p>                                                    
-                    </td>                    
-                    <!-- <td>{formatCurrency(item.importe_remuneracion - item.total_pagado)}</td> -->
-                </tr>
-            {/each}
-        </tbody>
-    </table>
-
-    <!-- <Grid {data} {columns} {pagination} language={es_La} sort search/> -->
-    
-    <br>    
-    <table style="width: 350px;">
-        <tbody>
-        <tr>
-            <td>Remuneración Básica Mensual</td>
-            <td align="center">{formatCurrency(dataResumen.total.toString())}</td>
-        </tr>
-        <tr>
-            <td>Total Pagado Mensual</td>
-            <td align="center">{formatCurrency(dataResumen.total_pagado.toString())}</td>
-        </tr>
-        <tr>
-            <td>Mujeres</td>
-            <td align="center">{dataResumen.mujeres}</td>
-        </tr>
-        <tr>
-            <td>Varones</td>
-            <td align="center">{dataResumen.hombres}</td>
-        </tr>
-        </tbody>
-    </table>
+	{#if errorCarga}
+		<div class="error-carga ui-entra" role="alert">
+			<span>{errorCarga}</span>
+			<Button onclick={cargar} icon={RotateCcw}>Reintentar</Button>
+		</div>
+	{:else}
+		<DataTable etiqueta="Planilla del periodo" filas={visibles} {columnas} clave={(c) => c._k} {cargando} {version}
+			bind:pagina por={10}>
+			{#snippet fila(c)}
+				<td>
+					<div class="persona">
+						<Avatar nombre={nombre(c)} />
+						<div>
+							<div class="nom">{nombre(c)}</div>
+							<div class="sub">{c.rol || '-'}</div>
+						</div>
+					</div>
+				</td>
+				<td class="tenue">
+					{c.nom_sede || '-'}
+					{#if c.ciudad_sede}<div class="sub">{c.ciudad_sede}</div>{/if}
+				</td>
+				<td class="num">
+					{soles(c.importe_remuneracion)}
+					{#if porUnidad(c.unidad_remuneracion)}<div class="sub">{porUnidad(c.unidad_remuneracion)}</div>{/if}
+				</td>
+				<td class="num ingreso">{soles(c.total_ingresos)}</td>
+				<td class="num" class:descuento={c.total_descuentos > 0}>{c.total_descuentos > 0 ? soles(c.total_descuentos) : '-'}</td>
+				<td class="num" class:aporte={c.total_aportes > 0}>{c.total_aportes > 0 ? soles(c.total_aportes) : '-'}</td>
+				<td class="num neto">{soles(c.neto_pagar)}</td>
+				<td>
+					<div class="acciones">
+						<IconButton label="Boleta de pago de {nombre(c)}" icon={ReceiptText} onclick={() => verBoleta(c)} />
+					</div>
+				</td>
+			{/snippet}
+			{#snippet vacio()}
+				{#if q.trim()}
+					Nadie coincide con "{q.trim()}". Prueba solo con el apellido.
+				{:else}
+					Nadie tiene contrato vigente en este periodo. Revisa el periodo o carga el contrato en la ficha del empleado.
+				{/if}
+			{/snippet}
+		</DataTable>
+	{/if}
 </div>
+
+<!-- Para el Excel: todas las filas (no solo la pagina) y numeros sin formato. -->
+<table id="tabla-planilla-excel" style="display: none;">
+	<thead>
+		<tr>
+			<th>Lugar de trabajo</th>
+			<th>Ciudad</th>
+			<th>Nombres</th>
+			<th>Cargo</th>
+			<th>Sueldo base</th>
+			<th>Unidad de pago</th>
+			<th>Ingresos</th>
+			<th>Descuentos</th>
+			<th>Aportes</th>
+			<th>Neto a pagar</th>
+		</tr>
+	</thead>
+	<tbody>
+		{#each filas as c (c._k)}
+			<tr>
+				<td>{c.nom_sede}</td>
+				<td>{c.ciudad_sede}</td>
+				<td>{nombre(c)}</td>
+				<td>{c.rol}</td>
+				<td>{c.importe_remuneracion}</td>
+				<td>{c.unidad_remuneracion ?? ''}</td>
+				<td>{c.total_ingresos}</td>
+				<td>{c.total_descuentos > 0 ? c.total_descuentos : ''}</td>
+				<td>{c.total_aportes > 0 ? c.total_aportes : ''}</td>
+				<td>{c.neto_pagar}</td>
+			</tr>
+		{/each}
+	</tbody>
+</table>
+
+<style>
+	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
+	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+	.miga { margin: 0; font-size: 13px; color: #4B5563; }
+	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.bajada { margin: 4px 0 0; font-size: 14px; color: #4B5563; }
+	.acciones-cab { display: flex; flex-wrap: wrap; gap: 8px; }
+	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+	.herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+	.periodo, .buscar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 42px;
+		padding: 0 12px;
+		border: 1px solid #D1D5DB;
+		border-radius: 10px;
+		background: #fff;
+		color: #6B7280;
+		box-sizing: border-box;
+		transition: border-color var(--t-medio) var(--ease), box-shadow var(--t-medio) var(--ease);
+	}
+	.periodo { flex: 0 1 auto; }
+	.periodo span { font-size: 13px; font-weight: 600; color: #4B5563; }
+	.buscar { flex: 1 1 260px; }
+	.periodo:focus-within, .buscar:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgb(37 99 235 / .15); }
+	.periodo input, .buscar input {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		box-shadow: none;
+		background: transparent;
+		color: #111827;
+		font: inherit;
+	}
+	.persona { display: flex; align-items: center; gap: 12px; }
+	.nom { font-weight: 600; }
+	.sub { font-size: 12px; color: #4B5563; }
+	.tenue { color: #374151; }
+	.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.ingreso { color: #047857; font-weight: 600; }
+	.descuento { color: #B91C1C; font-weight: 600; }
+	.aporte { color: #1D4ED8; font-weight: 600; }
+	.neto { font-weight: 700; }
+	.acciones { display: flex; justify-content: flex-end; }
+	.error-carga {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px;
+		border: 1px solid #FECACA;
+		border-radius: 12px;
+		background: #FEF2F2;
+		color: #991B1B;
+	}
+	@media (max-width: 480px) {
+		.periodo { flex: 1 1 100%; }
+	}
+</style>
