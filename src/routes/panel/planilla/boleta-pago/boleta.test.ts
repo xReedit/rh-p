@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
-	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre
+	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre, sueldoCambio, payloadSueldoActualizado
 } from './boleta';
 
 const filas = [
@@ -76,5 +78,24 @@ describe('boleta: fechas', () => {
 		expect(fechaCorta('2026-03-05T00:00:00.000Z')).toBe('05/03/2026');
 		expect(fechaCorta('2026-03-05')).toBe('05/03/2026');
 		expect(fechaCorta(null)).toBe('-');
+	});
+});
+
+// Antes mandaba el id de la fila de BOLETA al update de CONTRATO: la API lo
+// rechazaba siempre, la pantalla mostraba el sueldo nuevo y la BD seguia con el viejo.
+describe('boleta: sueldo base sigue al contrato', () => {
+	it('compara montos, no textos ("1200" = "1,200.00")', () => {
+		expect(sueldoCambio('1200', '1,200.00')).toBe(false);
+		expect(sueldoCambio('1200', '1,300.00')).toBe(true);
+	});
+	it('guarda el monto sin comas de miles', () => {
+		expect(payloadSueldoActualizado('1,300.50')).toEqual({ importe: '1300.5' });
+	});
+	it('actualiza la fila de la boleta y nunca con la planilla cerrada', () => {
+		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
+		expect(s).not.toContain("'colaborador-contrato'");
+		expect(s).toContain("putData('colaborador-boleta', `update/${fila.idcolaborador_boleta}`");
+		expect(s).toMatch(/async function addRowSueldoBasicoMensual\(\) \{\s*if \(planillaCerrada\) return;/);
+		expect(s.indexOf('await getDatosPlanilla();')).toBeLessThan(s.indexOf('await addRowSueldoBasicoMensual();'));
 	});
 });

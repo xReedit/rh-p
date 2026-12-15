@@ -86,3 +86,10 @@ export function payloadCierre(d: {
 /** "2026-03-05..." -> "05/03/2026" */
 export const fechaCorta = (f: unknown): string =>
 	f ? String(f).slice(0, 10).split('-').reverse().join('/') : '-';
+
+/** El sueldo del contrato cambio respecto al de la boleta (compara montos, no textos). */
+export const sueldoCambio = (enBoleta: unknown, enContrato: unknown): boolean =>
+	numero(enBoleta) !== numero(enContrato);
+
+/** Para colaborador-boleta/update: el importe sin comas de miles. */
+export const payloadSueldoActualizado = (sueldo: unknown) => ({ importe: numero(sueldo).toString() });

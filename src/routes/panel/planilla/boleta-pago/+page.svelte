@@ -17,7 +17,7 @@
 	import { soles, porUnidad, nombreUnidad } from '../montos';
 	import {
 		ID_SUELDO_BASE, separar, totales, totalPagado, importeConcepto,
-		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta
+		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta, sueldoCambio, payloadSueldoActualizado
 	} from './boleta';
 
 	type Fila = Record<string, any>;
@@ -75,10 +75,11 @@
 			await getDataSedePrincipal();
 			await getDataBoletaGenerales();
 			await getDatosBoleta();
+			// Antes de soltar los botones: sin esto "Cerrar planilla" creaba un cierre nuevo.
+			// Y antes del sueldo base: con la planilla cerrada la boleta no se toca.
+			await getDatosPlanilla();
 			await addRowSueldoBasicoMensual();
 			await getListVariables();
-			// Antes de soltar los botones: sin esto "Cerrar planilla" creaba un cierre nuevo
-			await getDatosPlanilla();
 		} catch {
 			errorCarga = 'No se pudo cargar la boleta. Revisa tu conexión e inténtalo otra vez.';
 		}
@@ -115,17 +116,19 @@
 
 	/** El sueldo base (variable 42) entra solo a la boleta; si cambio en el contrato, se actualiza. */
 	async function addRowSueldoBasicoMensual() {
+		if (planillaCerrada) return;
 		const sueldo = dataColaborador?.suedo_basico;
 		if (sueldo === null || sueldo === undefined || sueldo === '') return;
 		const fila = dataBoleta.find((x) => x.idvariables === ID_SUELDO_BASE);
 		if (!fila) {
 			await postData('colaborador-boleta', 'create', payloadSueldoBase(sueldo, idColaborador, periodo, hoy()));
 			await getDatosBoleta();
-		} else if (fila.importe !== sueldo) {
-			// OJO (reportado, sin cambiar): manda el id de la fila de BOLETA al update de CONTRATO.
-			await putData('colaborador-contrato', `update/${fila.idcolaborador_boleta}`, { importe: sueldo, f_add: hoy() });
+		} else if (sueldoCambio(fila.importe, sueldo)) {
+			const datos = payloadSueldoActualizado(sueldo);
+			const r = await putData('colaborador-boleta', `update/${fila.idcolaborador_boleta}`, datos);
+			if (r?.status !== 200) return; // ponytail: no se muestra un sueldo que no quedo guardado
 			const id = fila.idcolaborador_boleta;
-			dataBoleta = dataBoleta.map((x) => (x.idcolaborador_boleta === id ? { ...x, importe: sueldo } : x));
+			dataBoleta = dataBoleta.map((x) => (x.idcolaborador_boleta === id ? { ...x, importe: datos.importe } : x));
 		}
 	}
 
