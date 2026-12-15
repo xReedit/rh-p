@@ -288,7 +288,7 @@
 		{#if modo === 'uno' && editando}<Avatar nombre={editando.nombres || ''} size={44} />{/if}
 	{/snippet}
 
-	<fieldset class="form" disabled={guardando}>
+	<fieldset class="form" disabled={guardando || !!confirmar}>
 		{#if modo === 'uno'}
 			<Field label="Área" ayuda="Agrupa a la gente en los reportes y en el costo de personal.">
 				<select bind:value={areaSel}>

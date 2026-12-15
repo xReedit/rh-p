@@ -90,6 +90,3 @@ export const fechaCorta = (f: unknown): string =>
 /** El sueldo del contrato cambio respecto al de la boleta (compara montos, no textos). */
 export const sueldoCambio = (enBoleta: unknown, enContrato: unknown): boolean =>
 	numero(enBoleta) !== numero(enContrato);
-
-/** Para colaborador-boleta/update: el importe sin comas de miles. */
-export const payloadSueldoActualizado = (sueldo: unknown) => ({ importe: numero(sueldo).toString() });

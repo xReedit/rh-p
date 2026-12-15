@@ -107,6 +107,7 @@ export function leerGrid(g: Grid, br: Break): Leido {
 }
 
 export const tolValida = (t: unknown): boolean => {
+	if (t === null || t === undefined || String(t).trim() === '') return false; // Number('') = 0
 	const n = Number(t);
 	return Number.isFinite(n) && n >= 0 && n <= 240;
 };

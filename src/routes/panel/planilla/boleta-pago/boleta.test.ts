@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
-	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre, sueldoCambio, payloadSueldoActualizado
+	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre, sueldoCambio
 } from './boleta';
 
 const filas = [
@@ -81,21 +81,26 @@ describe('boleta: fechas', () => {
 	});
 });
 
-// Antes mandaba el id de la fila de BOLETA al update de CONTRATO: la API lo
-// rechazaba siempre, la pantalla mostraba el sueldo nuevo y la BD seguia con el viejo.
-describe('boleta: sueldo base sigue al contrato', () => {
+// Antes mandaba el id de la fila de BOLETA al update de CONTRATO y la API lo
+// rechazaba siempre: en la practica la pantalla solo muestra el sueldo del contrato.
+describe('boleta: sueldo base se muestra segun el contrato', () => {
 	it('compara montos, no textos ("1200" = "1,200.00")', () => {
 		expect(sueldoCambio('1200', '1,200.00')).toBe(false);
 		expect(sueldoCambio('1200', '1,300.00')).toBe(true);
 	});
-	it('guarda el monto sin comas de miles', () => {
-		expect(payloadSueldoActualizado('1,300.50')).toEqual({ importe: '1300.5' });
-	});
-	it('actualiza la fila de la boleta y nunca con la planilla cerrada', () => {
+	it('no escribe en la BD: la fila es permanente y la leen meses pasados', () => {
 		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
 		expect(s).not.toContain("'colaborador-contrato'");
-		expect(s).toContain("putData('colaborador-boleta', `update/${fila.idcolaborador_boleta}`");
-		expect(s).toMatch(/async function addRowSueldoBasicoMensual\(\) \{\s*if \(planillaCerrada\) return;/);
-		expect(s.indexOf('await getDatosPlanilla();')).toBeLessThan(s.indexOf('await addRowSueldoBasicoMensual();'));
+		expect(s).not.toMatch(/putData\('colaborador-boleta', `update/);
+	});
+});
+
+// Revision: si la carga fallaba, "Cerrar planilla" seguia activo y creaba un cierre con datos a medias.
+describe('boleta: sin carga completa no se cierra ni se abre', () => {
+	it('botones y guardarCierre miran errorCarga', () => {
+		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
+		expect(s).toContain('if (guardandoCierre || cargando || errorCarga) return;');
+		expect(s).toContain('disabled={cargando || !!errorCarga} onclick={pedirApertura}');
+		expect(s).toContain('disabled={cargando || !!errorCarga} onclick={pedirCierre}');
 	});
 });

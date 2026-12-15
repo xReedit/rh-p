@@ -121,7 +121,7 @@
 				{#if cargandoPeriodos}
 					<span class="ui-esqueleto" style="width: 140px"></span>
 				{:else}
-					<select bind:value={periodo} onchange={calcular} aria-label="Periodo">
+					<select bind:value={periodo} onchange={calcular} disabled={calculando} aria-label="Periodo">
 						{#each periodos as p (p.clave)}
 							<option value={p.clave}>{p.etiqueta}{p.en_curso ? ' (en curso)' : ''}</option>
 						{/each}

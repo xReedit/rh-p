@@ -20,11 +20,11 @@ describe('botones que escriben se bloquean mientras carga', () => {
     // Diseño A: los botones del kit se bloquean con `cargando` (antes isPreloadShow),
     // y el "Si, cerrar/abrir" del panel lateral tambien.
     it('Cerrar Planilla', () => {
-        expect(botonCon(boleta, 'onclick={pedirCierre}')).toContain('disabled={cargando}');
+        expect(botonCon(boleta, 'onclick={pedirCierre}')).toContain('disabled={cargando || !!errorCarga}');
     });
 
     it('Abrir Planilla', () => {
-        expect(botonCon(boleta, 'onclick={pedirApertura}')).toContain('disabled={cargando}');
+        expect(botonCon(boleta, 'onclick={pedirApertura}')).toContain('disabled={cargando || !!errorCarga}');
     });
 
     it('Confirmar cierre o apertura', () => {

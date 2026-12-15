@@ -151,3 +151,18 @@ describe('horarios: pantalla en el kit', () => {
 		expect(s).toContain("postDataJSON('asistencia-rrhh', 'personal/horario-masivo'");
 	});
 });
+
+// Revision: con la confirmacion abierta se podia cambiar el formulario y se mandaba lo de antes.
+describe('horarios: el formulario se congela mientras se confirma', () => {
+	it('fieldset deshabilitado con confirmar abierto', () => {
+		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
+		expect(s).toContain('<fieldset class="form" disabled={guardando || !!confirmar}>');
+	});
+	it('tolerancia vacia no vale 0', () => {
+		expect(tolValida(null)).toBe(false);
+		expect(tolValida('')).toBe(false);
+		expect(tolValida(' ')).toBe(false);
+		expect(tolValida(0)).toBe(true);
+		expect(tolValida('10')).toBe(true);
+	});
+});

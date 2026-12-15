@@ -17,7 +17,7 @@
 	import { soles, porUnidad, nombreUnidad } from '../montos';
 	import {
 		ID_SUELDO_BASE, separar, totales, totalPagado, importeConcepto,
-		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta, sueldoCambio, payloadSueldoActualizado
+		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta, sueldoCambio
 	} from './boleta';
 
 	type Fila = Record<string, any>;
@@ -116,7 +116,6 @@
 
 	/** El sueldo base (variable 42) entra solo a la boleta; si cambio en el contrato, se actualiza. */
 	async function addRowSueldoBasicoMensual() {
-		if (planillaCerrada) return;
 		const sueldo = dataColaborador?.suedo_basico;
 		if (sueldo === null || sueldo === undefined || sueldo === '') return;
 		const fila = dataBoleta.find((x) => x.idvariables === ID_SUELDO_BASE);
@@ -124,11 +123,13 @@
 			await postData('colaborador-boleta', 'create', payloadSueldoBase(sueldo, idColaborador, periodo, hoy()));
 			await getDatosBoleta();
 		} else if (sueldoCambio(fila.importe, sueldo)) {
-			const datos = payloadSueldoActualizado(sueldo);
-			const r = await putData('colaborador-boleta', `update/${fila.idcolaborador_boleta}`, datos);
-			if (r?.status !== 200) return; // ponytail: no se muestra un sueldo que no quedo guardado
+			// La fila de sueldo base es PERMANENTE: vale para este mes y los siguientes,
+			// y los meses pasados la leen. Cambiar su importe cambiaria boletas viejas,
+			// asi que no se guarda: se muestra el sueldo del contrato, como siempre hizo
+			// esta pantalla (el PUT viejo iba a colaborador-contrato y la API lo rechazaba).
+			// ponytail: pendiente decidir como versionar el sueldo base en la BD.
 			const id = fila.idcolaborador_boleta;
-			dataBoleta = dataBoleta.map((x) => (x.idcolaborador_boleta === id ? { ...x, importe: datos.importe } : x));
+			dataBoleta = dataBoleta.map((x) => (x.idcolaborador_boleta === id ? { ...x, importe: sueldo } : x));
 		}
 	}
 
@@ -232,7 +233,7 @@
 	}
 
 	async function guardarCierre() {
-		if (guardandoCierre || cargando) return;
+		if (guardandoCierre || cargando || errorCarga) return;
 		guardandoCierre = true;
 		errorCierre = '';
 		const cerrar = accion === '1';
@@ -389,9 +390,9 @@
 			</div>
 			<div class="botones">
 				{#if planillaCerrada}
-					<Button icon={LockOpen} disabled={cargando} onclick={pedirApertura}>Abrir planilla</Button>
+					<Button icon={LockOpen} disabled={cargando || !!errorCarga} onclick={pedirApertura}>Abrir planilla</Button>
 				{:else}
-					<Button variante="primario" icon={Lock} disabled={cargando} onclick={pedirCierre}>Cerrar planilla</Button>
+					<Button variante="primario" icon={Lock} disabled={cargando || !!errorCarga} onclick={pedirCierre}>Cerrar planilla</Button>
 				{/if}
 				<Button icon={Printer} disabled={!planillaCerrada || cargando} onclick={imprimir}
 					title={planillaCerrada ? 'Imprimir boleta' : 'Para imprimir, primero cierra la planilla'}>Imprimir boleta</Button>

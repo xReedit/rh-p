@@ -13,3 +13,13 @@ describe('costo: peso de cada area', () => {
 		expect(r[0].nombres).toBe('ANA');
 	});
 });
+
+import { readFileSync } from 'fs';
+import { join } from 'path';
+// Revision: cambiar de periodo mientras calculaba dejaba los numeros del periodo anterior.
+describe('costo: no se cambia el periodo a mitad de un calculo', () => {
+	it('el selector se bloquea mientras calcula', () => {
+		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
+		expect(s).toContain('<select bind:value={periodo} onchange={calcular} disabled={calculando}');
+	});
+});
