@@ -14,7 +14,7 @@
 	// trabajador.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { ArrowLeft, RotateCcw, CircleCheck, Clock } from '@lucide/svelte';
+	import { RotateCcw, CircleCheck, Clock } from '@lucide/svelte';
 	import { getData, postDataJSON } from '$root/services/httpClient.services';
 	import Button from '$root/lib/ui/Button.svelte';
 	import Field from '$root/lib/ui/Field.svelte';
@@ -89,13 +89,7 @@
 <svelte:head><title>Asistencia por trabajador</title></svelte:head>
 
 <div class="pagina">
-	<a class="volver" href="/panel/asistencia"><ArrowLeft size={16} aria-hidden="true" /> Asistencia</a>
-
-	<header class="cab">
-		<p class="miga">Personas / Asistencia</p>
-		<h1>Asistencia por trabajador</h1>
-		<p class="bajada">El mes día por día, y de dónde sale cada descuento.</p>
-	</header>
+	<p class="bajada">El mes día por día, y de dónde sale cada descuento.</p>
 
 	{#if errorInicio}
 		<div class="error-carga ui-entra" role="alert">
@@ -246,16 +240,7 @@
 
 <style>
 	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
-	.volver {
-		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
-		margin-bottom: -6px; padding: 6px 8px 6px 4px; border-radius: 8px;
-		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
-		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
-	}
-	.volver:hover { color: #111827; background: #EEF0F3; }
-	.miga { margin: 0; font-size: 13px; color: #4B5563; }
-	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
-	.bajada { margin: 6px 0 0; color: #4B5563; }
+	.bajada { margin: 0; color: #4B5563; }
 
 	.filtros {
 		display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 280px)); gap: 12px 16px;

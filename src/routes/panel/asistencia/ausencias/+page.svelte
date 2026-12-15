@@ -7,7 +7,7 @@
 	// siempre. Esta pantalla existe para que eso se resuelva ANTES de cerrar la
 	// planilla, no despues del reclamo.
 	import { onMount } from 'svelte';
-	import { ArrowLeft, RotateCcw, CircleCheck, CalendarOff, UserMinus } from '@lucide/svelte';
+	import { RotateCcw, CircleCheck, CalendarOff, UserMinus } from '@lucide/svelte';
 	import { getData, postDataJSON } from '$root/services/httpClient.services';
 	import Button from '$root/lib/ui/Button.svelte';
 	import Field from '$root/lib/ui/Field.svelte';
@@ -102,11 +102,8 @@
 <svelte:head><title>Quién no está marcando</title></svelte:head>
 
 <div class="pagina">
-	<a class="volver" href="/panel/asistencia"><ArrowLeft size={16} aria-hidden="true" /> Asistencia</a>
-
 	<header class="cab">
-		<p class="miga">Personas / Asistencia</p>
-		<h1>Quién no está marcando</h1>
+		<h2 class="titulo">Quién no está marcando</h2>
 		<p class="bajada">Vacaciones, permisos o gente que ya no trabaja. Resuélvelo antes de cerrar la planilla.</p>
 	</header>
 
@@ -226,15 +223,7 @@
 
 <style>
 	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
-	.volver {
-		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
-		margin-bottom: -6px; padding: 6px 8px 6px 4px; border-radius: 8px;
-		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
-		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
-	}
-	.volver:hover { color: #111827; background: #EEF0F3; }
-	.miga { margin: 0; font-size: 13px; color: #4B5563; }
-	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.titulo { margin: 0; font-size: 18px; font-weight: 600; color: #111827; }
 	.bajada { margin: 6px 0 0; color: #4B5563; line-height: 1.5; }
 
 	.lista { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }

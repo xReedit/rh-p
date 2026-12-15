@@ -69,8 +69,9 @@ describe('ficha de asistencia: pantalla en el kit', () => {
 		expect(s).toContain("getData('asistencia-rrhh', 'planilla/configuracion')");
 		expect(s).toContain("postDataJSON('asistencia-rrhh', 'asistencia/ficha'");
 	});
-	it('vuelve a asistencia y ofrece Reintentar', () => {
-		expect(s).toContain('href="/panel/asistencia"');
+	it('sin enlace propio de volver (lo dan las pestañas) y ofrece Reintentar', () => {
+		expect(s).not.toContain('class="volver"');
+		expect(s).not.toContain('ArrowLeft');
 		expect(s).toContain('Reintentar');
 	});
 });

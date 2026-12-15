@@ -12,7 +12,7 @@
 	// Todo cambio queda en la bitacora: el horario es lo que define si alguien
 	// llego tarde, asi que cambiarlo hacia atras cambia lo que se le descuenta.
 	import { onMount } from 'svelte';
-	import { ArrowLeft, Users, Pencil, RotateCcw, Search, Copy, X } from '@lucide/svelte';
+	import { Users, Pencil, RotateCcw, Search, Copy, X } from '@lucide/svelte';
 	import { getData, putData, postDataJSON } from '$root/services/httpClient.services';
 	import Button from '$root/lib/ui/Button.svelte';
 	import IconButton from '$root/lib/ui/IconButton.svelte';
@@ -200,12 +200,9 @@
 </script>
 
 <div class="pagina">
-	<a class="volver" href="/panel/asistencia"><ArrowLeft size={16} aria-hidden="true" /> Asistencia</a>
-
 	<header class="cab">
 		<div>
-			<p class="miga">Personas / Asistencia</p>
-			<h1>Horarios del personal</h1>
+			<h2 class="titulo">Horarios del personal</h2>
 			<p class="bajada">A qué hora entra y sale cada persona. Es lo que decide si una marca llegó tarde.</p>
 		</div>
 		<Button variante="primario" icon={Users} onclick={abrirMasivo} disabled={cargando || !!errorCarga}>
@@ -402,16 +399,8 @@
 
 <style>
 	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
-	.volver {
-		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
-		margin: 0 0 -6px; padding: 6px 8px 6px 4px; border-radius: 8px;
-		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
-		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
-	}
-	.volver:hover { color: #111827; background: #EEF0F3; }
 	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-	.miga { margin: 0; font-size: 13px; color: #4B5563; }
-	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+	.titulo { margin: 0; font-size: 18px; font-weight: 600; color: #111827; }
 	.bajada { margin: 6px 0 0; font-size: 14px; color: #4B5563; max-width: 60ch; }
 	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 	.herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

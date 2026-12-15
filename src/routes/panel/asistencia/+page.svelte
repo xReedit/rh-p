@@ -10,9 +10,6 @@
 	import {
 		Clock,
 		CalendarDays,
-		UserX,
-		UserRound,
-		Banknote,
 		FileSpreadsheet,
 		RotateCcw,
 		Search,
@@ -267,21 +264,6 @@
 {/snippet}
 
 <div class="pagina">
-	<header class="cab">
-		<div>
-			<p class="miga">Personas / Asistencia</p>
-			<h1>Control de asistencia</h1>
-			<p class="bajada">Las marcas las registra el personal desde el POS. Aquí se consultan para la planilla.</p>
-		</div>
-		<nav class="accesos" aria-label="Más de asistencia">
-			<Button icon={Clock} href="/panel/asistencia/horarios">Horarios</Button>
-			<Button icon={CalendarDays} href="/panel/asistencia/calendario">Calendario</Button>
-			<Button icon={UserX} href="/panel/asistencia/ausencias">Ausencias</Button>
-			<Button icon={UserRound} href="/panel/asistencia/ficha">Por trabajador</Button>
-			<Button variante="primario" icon={Banknote} href="/panel/asistencia/planilla">A la boleta</Button>
-		</nav>
-	</header>
-
 	<AlertaAusencias />
 
 	<!-- El dia para el seguimiento diario, el periodo para cerrar la planilla
@@ -551,11 +533,6 @@
 
 <style>
 	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; min-width: 0; }
-	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-	.miga { margin: 0; font-size: 13px; color: #4B5563; }
-	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
-	.bajada { margin: 6px 0 0; color: #4B5563; }
-	.accesos { display: flex; flex-wrap: wrap; gap: 8px; }
 
 	.vistas { max-width: 100%; overflow-x: auto; }
 	.barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }

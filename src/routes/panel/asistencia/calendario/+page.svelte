@@ -11,7 +11,7 @@
 	// la bitacora.
 	import { onMount } from 'svelte';
 	import {
-		ArrowLeft, ChevronLeft, ChevronRight, Settings, Flag, History, RotateCcw, Plus, Trash2, Check
+		ChevronLeft, ChevronRight, Settings, Flag, History, RotateCcw, Plus, Trash2, Check
 	} from '@lucide/svelte';
 	import { getData, postDataJSON, deleteData } from '$root/services/httpClient.services';
 	import Button from '$root/lib/ui/Button.svelte';
@@ -332,12 +332,8 @@
 {/snippet}
 
 <div class="pagina">
-	<a class="volver" href="/panel/asistencia"><ArrowLeft size={16} aria-hidden="true" /> Asistencia</a>
-
 	<header class="cab">
 		<div>
-			<p class="miga">Personas / Asistencia</p>
-			<h1>Calendario</h1>
 			<p class="bajada">Días que el local no abre, feriados y quién viene en su día libre. Afecta las faltas y lo que se paga.</p>
 		</div>
 		<div class="cab-acciones">
@@ -666,18 +662,9 @@
 
 <style>
 	.pagina { display: flex; flex-direction: column; gap: 20px; font-size: 14px; color: #111827; }
-	.volver {
-		display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
-		margin: 0 0 -6px; padding: 6px 8px 6px 4px; border-radius: 8px;
-		color: #4B5563; font-size: 14px; font-weight: 500; text-decoration: none;
-		transition: color var(--t-medio) var(--ease), background-color var(--t-medio) var(--ease);
-	}
-	.volver:hover { color: #111827; background: #EEF0F3; }
 	.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 	.cab-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-	.miga { margin: 0; font-size: 13px; color: #4B5563; }
-	h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
-	.bajada { margin: 6px 0 0; font-size: 14px; color: #4B5563; max-width: 62ch; }
+	.bajada { margin: 0; font-size: 14px; color: #4B5563; max-width: 62ch; }
 
 	.caja { padding: 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; }
 	.relleno { padding-top: 8px; }

@@ -127,9 +127,13 @@ describe('asistencia: pantalla en el kit', () => {
 		expect(s).not.toContain('toISOString');
 		expect(s).toContain('hoyLima(');
 	});
-	it('mantiene los accesos a las otras pantallas de asistencia', () => {
+	it('los accesos a las otras pantallas pasaron a las pestañas del layout', () => {
+		expect(s).not.toContain('class="accesos"');
+		const p = readFileSync(join(__dirname, 'pestanas.ts'), 'utf-8');
 		for (const r of ['horarios', 'calendario', 'ausencias', 'ficha', 'planilla'])
-			expect(s).toContain(`/panel/asistencia/${r}`);
+			expect(p).toContain(`/panel/asistencia/${r}`);
+		// El enlace a la ficha de cada persona se queda en la pantalla.
+		expect(s).toContain('/panel/asistencia/ficha?id=');
 	});
 	it('mismas llamadas a la API', () => {
 		expect(s).toContain("getData('asistencia-rrhh', `dia/${");
