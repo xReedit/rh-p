@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
-	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre, sueldoCambio
+	separar, totales, totalPagado, importeConcepto, payloadConcepto, payloadSueldoBase, payloadCierre, sueldoCambio, payloadSueldoDesdeMes, nombreConcepto
 } from './boleta';
 
 const filas = [
@@ -88,10 +88,14 @@ describe('boleta: sueldo base se muestra segun el contrato', () => {
 		expect(sueldoCambio('1200', '1,200.00')).toBe(false);
 		expect(sueldoCambio('1200', '1,300.00')).toBe(true);
 	});
-	it('no escribe en la BD: la fila es permanente y la leen meses pasados', () => {
+	it('con la planilla abierta guarda el sueldo SOLO desde este mes (API sueldo-base)', () => {
 		const s = readFileSync(join(__dirname, '+page.svelte'), 'utf8');
 		expect(s).not.toContain("'colaborador-contrato'");
 		expect(s).not.toMatch(/putData\('colaborador-boleta', `update/);
+		expect(s).toContain("putData('colaborador-boleta', 'sueldo-base', payloadSueldoDesdeMes(sueldo, idColaborador, periodo))");
+	});
+	it('payload: periodo del mes e importe sin comas', () => {
+		expect(payloadSueldoDesdeMes('1,300.50', '18', '2026-12-01')).toEqual({ idcolaborador: 18, periodo: '2026-12-01', importe: '1300.5' });
 	});
 });
 
@@ -102,5 +106,13 @@ describe('boleta: sin carga completa no se cierra ni se abre', () => {
 		expect(s).toContain('if (guardandoCierre || cargando || errorCarga) return;');
 		expect(s).toContain('disabled={cargando || !!errorCarga} onclick={pedirApertura}');
 		expect(s).toContain('disabled={cargando || !!errorCarga} onclick={pedirCierre}');
+	});
+});
+
+describe('boleta: nombre del sueldo base segun la unidad', () => {
+	it('no dice "mensual" a quien cobra por quincena', () => {
+		expect(nombreConcepto({ idvariables: 42, nom_variable: 'SUELDO BASICO MENSUAL' }, 'QUINCENAL')).toBe('Sueldo base (quincenal)');
+		expect(nombreConcepto({ idvariables: 42, nom_variable: 'SUELDO BASICO MENSUAL' }, 'MENSUAL')).toBe('Sueldo base (mensual)');
+		expect(nombreConcepto({ idvariables: 7, nom_variable: 'BONO' }, 'QUINCENAL')).toBe('BONO');
 	});
 });

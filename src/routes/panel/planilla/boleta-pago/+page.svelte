@@ -17,7 +17,7 @@
 	import { soles, porUnidad, nombreUnidad } from '../montos';
 	import {
 		ID_SUELDO_BASE, separar, totales, totalPagado, importeConcepto,
-		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta, sueldoCambio
+		payloadConcepto, payloadSueldoBase, payloadCierre, fechaCorta, sueldoCambio, payloadSueldoDesdeMes, nombreConcepto
 	} from './boleta';
 
 	type Fila = Record<string, any>;
@@ -123,11 +123,16 @@
 			await postData('colaborador-boleta', 'create', payloadSueldoBase(sueldo, idColaborador, periodo, hoy()));
 			await getDatosBoleta();
 		} else if (sueldoCambio(fila.importe, sueldo)) {
-			// La fila de sueldo base es PERMANENTE: vale para este mes y los siguientes,
-			// y los meses pasados la leen. Cambiar su importe cambiaria boletas viejas,
-			// asi que no se guarda: se muestra el sueldo del contrato, como siempre hizo
-			// esta pantalla (el PUT viejo iba a colaborador-contrato y la API lo rechazaba).
-			// ponytail: pendiente decidir como versionar el sueldo base en la BD.
+			// La fila es PERMANENTE (la leen los meses siguientes y los pasados): la API
+			// la parte en este mes, asi los meses anteriores conservan su sueldo.
+			if (!planillaCerrada) {
+				const r = await putData('colaborador-boleta', 'sueldo-base', payloadSueldoDesdeMes(sueldo, idColaborador, periodo));
+				if (r?.status === 200) {
+					await getDatosBoleta();
+					return;
+				}
+			}
+			// Cerrada o sin poder guardar: se muestra el del contrato, como siempre hizo esta pantalla.
 			const id = fila.idcolaborador_boleta;
 			dataBoleta = dataBoleta.map((x) => (x.idcolaborador_boleta === id ? { ...x, importe: sueldo } : x));
 		}
@@ -298,7 +303,7 @@
 				<p class="miga">Pagos / Planilla</p>
 				<h1>Boleta de pago</h1>
 				<p class="sub">
-					{#if nombre}{nombre} · {/if}{nomPeriodo}
+					{#if nombre}{`${nombre} · `}{/if}{nomPeriodo}
 					{#if !cargando && !errorCarga}
 						{#if planillaCerrada}<Badge tono="exito">Cerrada</Badge>{:else}<Badge tono="aviso">Abierta</Badge>{/if}
 					{/if}
@@ -324,7 +329,7 @@
 					{#if cargando && !dataSedePrincipal}
 						<span class="ui-esqueleto" style="display: block; width: 240px; margin-top: 8px"></span>
 					{:else}
-						<p><b>Empleador:</b> {dataSedePrincipal?.nombre ?? '-'}{#if dataSedePrincipal?.ruc} · RUC {dataSedePrincipal.ruc}{/if}</p>
+						<p><b>Empleador:</b> {dataSedePrincipal?.nombre ?? '-'}{#if dataSedePrincipal?.ruc}{` · RUC ${dataSedePrincipal.ruc}`}{/if}</p>
 					{/if}
 				</div>
 				<div class="periodo">
@@ -420,7 +425,7 @@
 				{#each items as f (f.idcolaborador_boleta)}
 					<li class="ui-aparece">
 						<div class="concepto">
-							<span class="nom">{f.nom_variable}</span>
+							<span class="nom">{nombreConcepto(f, dataColaborador?.unidad_remuneracion)}</span>
 							{#if f.fecha_registro || f.observaciones}
 								<span class="det">{f.fecha_registro ? fechaCorta(f.fecha_registro) : ''}{f.fecha_registro && f.observaciones ? ' · ' : ''}{f.observaciones ?? ''}</span>
 							{/if}
@@ -612,6 +617,9 @@
 		:global(body:has(#boleta-imprimir) .velo),
 		:global(body:has(#boleta-imprimir) .zona) { display: none !important; }
 		:global(body:has(#boleta-imprimir) .shell) { display: block; min-height: 0; background: #fff; }
+		/* sin esto el fondo gris del panel salia como un bloque al pie de la hoja */
+		:global(html:has(#boleta-imprimir)), :global(body:has(#boleta-imprimir)),
+		:global(body:has(#boleta-imprimir) .principal), :global(body:has(#boleta-imprimir) .contenido) { background: #fff !important; min-height: 0; }
 		:global(body:has(#boleta-imprimir) .contenido) { max-width: none; margin: 0; padding: 0; }
 		.no-imprimir { display: none !important; }
 		.boleta { gap: 0; font-size: 12px; color: #000; }
