@@ -130,7 +130,7 @@
 
 <style>
 	.caja { overflow: hidden; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; }
-	.scroll { overflow-x: auto; }
+	.scroll { overflow-x: auto; overflow-y: hidden; } /* las filas entran 6px abajo: sin esto sale una barra vertical durante la animacion */
 	table {
 		width: 100%;
 		min-width: 720px;
