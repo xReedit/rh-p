@@ -5,7 +5,8 @@
 	// jornada 5 anos. Solo deja de aparecer en el dia, los reportes y la planilla,
 	// y se puede recuperar desde "De baja".
 	import { onMount } from 'svelte';
-	import { Plus, Pencil, UserMinus, RotateCcw, Search, ExternalLink } from '@lucide/svelte';
+	import { Plus, Pencil, UserMinus, RotateCcw, Search, ExternalLink, IdCard } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
 	import { getData, postDataJSON, putData } from '$root/services/httpClient.services';
 	import { getValueToken } from '$root/services/login.services';
 	import { convertValuesUpperCase } from '$root/services/utils';
@@ -220,7 +221,7 @@
 					<div class="persona">
 						<Avatar nombre={nombre(c)} />
 						<div>
-							<div class="nom">{nombre(c)}</div>
+							<a class="nom" href="./file/datos?id={c.idcolaborador}">{nombre(c)}</a>
 							<div class="sub">DNI {c.dni || '—'}</div>
 						</div>
 					</div>
@@ -239,6 +240,7 @@
 				<td>
 					<div class="acciones">
 						{#if vista === 'act'}
+							<IconButton label="Ver ficha de {nombre(c)}" icon={IdCard} onclick={() => goto(`./file/datos?id=${c.idcolaborador}`)} />
 							<IconButton label="Editar a {nombre(c)}" icon={Pencil} onclick={() => abrirEdicion(c)} />
 							<IconButton label="Dar de baja a {nombre(c)}" icon={UserMinus} tono="peligro" onclick={() => abrirBaja(c)} />
 						{:else}
@@ -345,7 +347,8 @@
 		font: inherit;
 	}
 	.persona { display: flex; align-items: center; gap: 12px; }
-	.nom { font-weight: 600; }
+	.nom { display: block; font-weight: 600; color: inherit; text-decoration: none; }
+	.nom:hover { color: var(--acento); text-decoration: underline; }
 	.sub { font-size: 12px; color: #4B5563; }
 	.tenue { color: #374151; }
 	.acciones { display: flex; justify-content: flex-end; gap: 6px; }

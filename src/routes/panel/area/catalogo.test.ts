@@ -72,3 +72,13 @@ describe('Areas y Roles con el kit', () => {
 		expect(comun).toMatch(/\$(props|state)\(/);
 	});
 });
+
+// La clave de cada fila tiene que ser el id que manda la API (rrhh_rol.idrrhh_rol, area.idarea).
+// Con un nombre que no existe todas las filas quedan sin clave y la tabla se queda en "cargando".
+describe('catalogo: id de cada pantalla', () => {
+	const leer = (p: string) => readFileSync(join(__dirname, p), 'utf-8');
+	it('roles usa idrrhh_rol y areas idarea', () => {
+		expect(leer('../roles/+page.svelte')).toContain('idCampo="idrrhh_rol"');
+		expect(leer('./+page.svelte')).toContain('idCampo="idarea"');
+	});
+});
